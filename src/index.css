@@ -60,3 +60,8 @@
     @apply rounded-2xl bg-gradient-to-b from-[#5aa8ff] to-[#1b4fa8] px-[3vw] py-[3vh] font-display text-[min(3vw,5vh)] text-white shadow-xl transition hover:brightness-110 active:scale-95;
   }
 }
+
+@keyframes fillBar {
+  from { width: 0%; }
+  to { width: 100%; }
+}

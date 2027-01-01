@@ -24,6 +24,7 @@ export interface Question {
   title?: string;
   audio?: string;
   illustration?: string;
+  parts?: string[];
 }
 
 export interface GameState {

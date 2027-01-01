@@ -1,61 +1,53 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Ежактус">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Ёжактус">
   <defs>
-    <radialGradient id="bg" cx="50%" cy="45%" r="70%">
-      <stop offset="0%" stop-color="#fff3dc"/>
-      <stop offset="100%" stop-color="#f6b98a"/>
-    </radialGradient>
+    <radialGradient id="bg" cx="50%" cy="45%" r="70%"><stop offset="0%" stop-color="#fff3dc"/><stop offset="100%" stop-color="#f6b98a"/></radialGradient>
   </defs>
   <rect width="400" height="300" rx="24" fill="url(#bg)"/>
-  <circle cx="335" cy="60" r="30" fill="#fff" opacity=".4"/>
-  <!-- cactus arms -->
-  <path d="M248 205 Q268 200 268 175 L268 148" stroke="#3fa35b" stroke-width="26" fill="none" stroke-linecap="round"/>
-  <path d="M132 205 Q112 200 112 175 L112 155" stroke="#3fa35b" stroke-width="26" fill="none" stroke-linecap="round"/>
-  <!-- cactus spines around arms -->
-  <g stroke="#e8ffb0" stroke-width="3" stroke-linecap="round">
-    <path d="M98 165 L88 158"/><path d="M126 165 L136 158"/>
-    <path d="M254 158 L244 150"/><path d="M282 158 L292 150"/>
+  <!-- руки-кактуса -->
+  <path d="M120 200 Q98 196 98 170 L98 138" stroke="#3fa35b" stroke-width="28" fill="none" stroke-linecap="round"/>
+  <path d="M280 200 Q302 196 302 170 L302 140" stroke="#3fa35b" stroke-width="28" fill="none" stroke-linecap="round"/>
+  <!-- иголки ёжика по контуру тела -->
+  <g fill="#7a4a2a" stroke="#4d2d16" stroke-width="2" stroke-linejoin="round">
+    <path d="M301.3 192.8 L330.0 182.0 L301.3 171.2 Z"/>
+    <path d="M295.4 213.8 L326.2 210.2 L301.2 192.9 Z"/>
+    <path d="M284.0 233.1 L315.1 236.8 L295.3 214.0 Z"/>
+    <path d="M267.7 249.3 L297.3 260.2 L283.9 233.2 Z"/>
+    <path d="M247.5 261.7 L273.8 279.1 L267.6 249.4 Z"/>
+    <path d="M224.5 269.4 L246.1 292.3 L247.3 261.7 Z"/>
+    <path d="M200.1 272.0 L215.7 299.1 L224.3 269.4 Z"/>
+    <path d="M175.7 269.4 L184.3 299.1 L199.9 272.0 Z"/>
+    <path d="M152.7 261.7 L153.9 292.3 L175.5 269.4 Z"/>
+    <path d="M132.4 249.4 L126.2 279.1 L152.5 261.7 Z"/>
+    <path d="M116.1 233.2 L102.7 260.2 L132.3 249.3 Z"/>
+    <path d="M104.7 214.0 L84.9 236.8 L116.0 233.1 Z"/>
+    <path d="M98.8 192.9 L73.8 210.2 L104.6 213.8 Z"/>
+    <path d="M98.7 171.2 L70.0 182.0 L98.7 192.8 Z"/>
+    <path d="M104.6 150.2 L73.8 153.8 L98.8 171.1 Z"/>
+    <path d="M116.0 130.9 L84.9 127.2 L104.7 150.0 Z"/>
+    <path d="M132.3 114.7 L102.7 103.8 L116.1 130.8 Z"/>
+    <path d="M152.5 102.3 L126.2 84.9 L132.4 114.6 Z"/>
+    <path d="M175.5 94.6 L153.9 71.7 L152.7 102.3 Z"/>
+    <path d="M199.9 92.0 L184.3 64.9 L175.7 94.6 Z"/>
+    <path d="M224.3 94.6 L215.7 64.9 L200.1 92.0 Z"/>
+    <path d="M247.3 102.3 L246.1 71.7 L224.5 94.6 Z"/>
+    <path d="M267.6 114.6 L273.8 84.9 L247.5 102.3 Z"/>
+    <path d="M283.9 130.8 L297.3 103.8 L267.7 114.7 Z"/>
+    <path d="M295.3 150.0 L315.1 127.2 L284.0 130.9 Z"/>
+    <path d="M301.2 171.1 L326.2 153.8 L295.4 150.2 Z"/>
   </g>
-  <!-- spiky hedgehog/cactus crown -->
-  <g fill="#3fa35b" stroke="#256b3a" stroke-width="3">
-    <path d="M200 42 L212 78 L188 78 Z"/>
-    <path d="M152 56 L174 88 L144 92 Z"/>
-    <path d="M248 56 L256 92 L226 88 Z"/>
-    <path d="M116 86 L148 104 L126 122 Z"/>
-    <path d="M284 86 L274 122 L252 104 Z"/>
-    <path d="M96 132 L132 134 L118 158 Z"/>
-    <path d="M304 132 L282 158 L268 134 Z"/>
-  </g>
-  <ellipse cx="200" cy="168" rx="98" ry="88" fill="#4dbb6b" stroke="#256b3a" stroke-width="4"/>
-  <!-- vertical cactus ribs -->
-  <g stroke="#348e4e" stroke-width="3" opacity=".7" fill="none">
-    <path d="M170 92 Q155 168 170 244"/>
-    <path d="M200 84 Q200 168 200 252"/>
-    <path d="M230 92 Q245 168 230 244"/>
-  </g>
-  <!-- tiny spines on body -->
-  <g stroke="#e8ffb0" stroke-width="3" stroke-linecap="round">
-    <path d="M140 120 L130 112"/><path d="M260 120 L270 112"/>
-    <path d="M128 175 L116 172"/><path d="M272 175 L284 172"/>
-    <path d="M150 228 L140 236"/><path d="M250 228 L260 236"/>
-  </g>
-  <!-- hedgehog face patch -->
-  <ellipse cx="200" cy="186" rx="62" ry="56" fill="#f6d5a8" stroke="#256b3a" stroke-width="3"/>
-  <!-- eyes -->
-  <circle cx="176" cy="174" r="11" fill="#fff"/>
-  <circle cx="224" cy="174" r="11" fill="#fff"/>
-  <circle cx="178" cy="175" r="6" fill="#2c2119"/>
-  <circle cx="222" cy="175" r="6" fill="#2c2119"/>
-  <circle cx="180" cy="172" r="2" fill="#fff"/>
-  <circle cx="224" cy="172" r="2" fill="#fff"/>
-  <!-- nose and smile -->
-  <ellipse cx="200" cy="198" rx="10" ry="8" fill="#2c2119"/>
-  <path d="M186 210 Q200 222 214 210" stroke="#2c2119" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-  <ellipse cx="156" cy="198" rx="9" ry="5" fill="#ff9ec4" opacity=".75"/>
-  <ellipse cx="244" cy="198" rx="9" ry="5" fill="#ff9ec4" opacity=".75"/>
-  <!-- flower on top -->
-  <circle cx="200" cy="52" r="9" fill="#ff7597"/>
-  <circle cx="212" cy="48" r="8" fill="#ff7597"/>
-  <circle cx="188" cy="48" r="8" fill="#ff7597"/>
-  <circle cx="200" cy="40" r="8" fill="#ff7597"/>
-  <circle cx="200" cy="50" r="6" fill="#ffd45e"/>
+  <!-- тело: кактус -->
+  <ellipse cx="200" cy="182" rx="100" ry="88" fill="#4dbb6b" stroke="#256b3a" stroke-width="4"/>
+  <g stroke="#348e4e" stroke-width="3" fill="none" opacity=".7"><path d="M160 104 Q148 182 160 262"/><path d="M200 96 Q200 182 200 268"/><path d="M240 104 Q252 182 240 262"/></g>
+  <!-- кактусовые колючки (светлые) -->
+  <g stroke="#e8ffb0" stroke-width="3" stroke-linecap="round"><path d="M98 158 L86 152"/><path d="M98 120 L88 114"/><path d="M302 160 L314 154"/><path d="M302 122 L312 116"/><path d="M130 250 L122 260"/><path d="M270 250 L278 260"/></g>
+  <!-- мордочка ёжика -->
+  <ellipse cx="200" cy="196" rx="62" ry="54" fill="#f6d5a8" stroke="#256b3a" stroke-width="3"/>
+  <circle cx="176" cy="184" r="11" fill="#fff"/><circle cx="224" cy="184" r="11" fill="#fff"/>
+  <circle cx="178" cy="185" r="6" fill="#2c2119"/><circle cx="222" cy="185" r="6" fill="#2c2119"/>
+  <circle cx="180" cy="182" r="2" fill="#fff"/><circle cx="224" cy="182" r="2" fill="#fff"/>
+  <ellipse cx="200" cy="208" rx="11" ry="8" fill="#2c2119"/>
+  <path d="M186 220 Q200 232 214 220" stroke="#2c2119" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  <ellipse cx="154" cy="210" rx="9" ry="5" fill="#ff9ec4" opacity=".75"/><ellipse cx="246" cy="210" rx="9" ry="5" fill="#ff9ec4" opacity=".75"/>
+  <!-- цветок кактуса -->
+  <g><circle cx="200" cy="72" r="10" fill="#ff7597"/><circle cx="213" cy="66" r="9" fill="#ff7597"/><circle cx="187" cy="66" r="9" fill="#ff7597"/><circle cx="200" cy="58" r="9" fill="#ff7597"/><circle cx="200" cy="70" r="6" fill="#ffd45e"/></g>
 </svg>
