@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Ежактус">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="45%" r="70%">
+      <stop offset="0%" stop-color="#fff3dc"/>
+      <stop offset="100%" stop-color="#f6b98a"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="300" rx="24" fill="url(#bg)"/>
+  <circle cx="335" cy="60" r="30" fill="#fff" opacity=".4"/>
+  <!-- cactus arms -->
+  <path d="M248 205 Q268 200 268 175 L268 148" stroke="#3fa35b" stroke-width="26" fill="none" stroke-linecap="round"/>
+  <path d="M132 205 Q112 200 112 175 L112 155" stroke="#3fa35b" stroke-width="26" fill="none" stroke-linecap="round"/>
+  <!-- cactus spines around arms -->
+  <g stroke="#e8ffb0" stroke-width="3" stroke-linecap="round">
+    <path d="M98 165 L88 158"/><path d="M126 165 L136 158"/>
+    <path d="M254 158 L244 150"/><path d="M282 158 L292 150"/>
+  </g>
+  <!-- spiky hedgehog/cactus crown -->
+  <g fill="#3fa35b" stroke="#256b3a" stroke-width="3">
+    <path d="M200 42 L212 78 L188 78 Z"/>
+    <path d="M152 56 L174 88 L144 92 Z"/>
+    <path d="M248 56 L256 92 L226 88 Z"/>
+    <path d="M116 86 L148 104 L126 122 Z"/>
+    <path d="M284 86 L274 122 L252 104 Z"/>
+    <path d="M96 132 L132 134 L118 158 Z"/>
+    <path d="M304 132 L282 158 L268 134 Z"/>
+  </g>
+  <ellipse cx="200" cy="168" rx="98" ry="88" fill="#4dbb6b" stroke="#256b3a" stroke-width="4"/>
+  <!-- vertical cactus ribs -->
+  <g stroke="#348e4e" stroke-width="3" opacity=".7" fill="none">
+    <path d="M170 92 Q155 168 170 244"/>
+    <path d="M200 84 Q200 168 200 252"/>
+    <path d="M230 92 Q245 168 230 244"/>
+  </g>
+  <!-- tiny spines on body -->
+  <g stroke="#e8ffb0" stroke-width="3" stroke-linecap="round">
+    <path d="M140 120 L130 112"/><path d="M260 120 L270 112"/>
+    <path d="M128 175 L116 172"/><path d="M272 175 L284 172"/>
+    <path d="M150 228 L140 236"/><path d="M250 228 L260 236"/>
+  </g>
+  <!-- hedgehog face patch -->
+  <ellipse cx="200" cy="186" rx="62" ry="56" fill="#f6d5a8" stroke="#256b3a" stroke-width="3"/>
+  <!-- eyes -->
+  <circle cx="176" cy="174" r="11" fill="#fff"/>
+  <circle cx="224" cy="174" r="11" fill="#fff"/>
+  <circle cx="178" cy="175" r="6" fill="#2c2119"/>
+  <circle cx="222" cy="175" r="6" fill="#2c2119"/>
+  <circle cx="180" cy="172" r="2" fill="#fff"/>
+  <circle cx="224" cy="172" r="2" fill="#fff"/>
+  <!-- nose and smile -->
+  <ellipse cx="200" cy="198" rx="10" ry="8" fill="#2c2119"/>
+  <path d="M186 210 Q200 222 214 210" stroke="#2c2119" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  <ellipse cx="156" cy="198" rx="9" ry="5" fill="#ff9ec4" opacity=".75"/>
+  <ellipse cx="244" cy="198" rx="9" ry="5" fill="#ff9ec4" opacity=".75"/>
+  <!-- flower on top -->
+  <circle cx="200" cy="52" r="9" fill="#ff7597"/>
+  <circle cx="212" cy="48" r="8" fill="#ff7597"/>
+  <circle cx="188" cy="48" r="8" fill="#ff7597"/>
+  <circle cx="200" cy="40" r="8" fill="#ff7597"/>
+  <circle cx="200" cy="50" r="6" fill="#ffd45e"/>
+</svg>
