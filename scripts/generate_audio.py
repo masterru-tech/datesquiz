@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
 """Генерация озвучки ведущего в public/audio/.
 
-Мужской богатырский голос-сказитель, обычная скорость речи:
-  * основной движок — edge-tts, голос ru-RU-DmitryNeural (rate +0%, pitch +0Hz);
-  * если сервис Microsoft недоступен — локальный Piper, голос ru_RU-dmitri-medium
-    (мужской голос, без внешнего доступа).
+Мужской богатырский голос-сказитель, медленнее и солиднее, без ускорения:
+  * основной движок — edge-tts, голос ru-RU-DmitryNeural, pitch="-15Hz", rate="-10%";
+  * если сервис Microsoft недоступен — локальный Piper ru_RU-dmitri-medium:
+    length_scale 1.1 (≈ -10% скорости) и понижение тона в FFmpeg (rubberband pitch 0.89,
+    что соответствует примерно -15 Гц), потому что Piper не умеет менять pitch сам.
 
-Постобработка FFmpeg: понижение тона примерно на 6–7 Гц (rubberband pitch 0.95,
-темп не меняется), лёгкий бас bass=g=4, выравнивание громкости loudnorm.
-Эха нет, речь не ускоряется: воспроизведение идёт с playbackRate = 1.0.
+Общая постобработка FFmpeg: equalizer (подъём низов на 100 Гц), bass=g=4, loudnorm.
+Эха нет, atempo не используется: воспроизведение идёт с playbackRate = 1.0.
+
+Выразительность: в тексты добавлены паузы (многоточия) и акценты (восклицания),
+а некоторые фразы начинаются со «Слушай внимательно!..».
 """
 
 from __future__ import annotations
@@ -32,6 +35,10 @@ AUDIO_DIR = ROOT / "public" / "audio"
 CACHE_DIR = Path(os.environ.get("DATESQUIZ_CACHE", "/tmp/datesquiz-tts"))
 
 EDGE_VOICE = "ru-RU-DmitryNeural"
+EDGE_PITCH = "-15Hz"
+EDGE_RATE = "-10%"
+PIPER_LENGTH_SCALE = "1.1"  # длиннее = медленнее (≈ -10%)
+PIPER_PITCH_RATIO = "0.89"  # понижение тона для Piper (≈ -15 Гц)
 PIPER_MODEL_NAME = "ru_RU-dmitri-medium"
 # Файлы модели (GitHub API blob и конфиг); используются только если нет локальной копии.
 PIPER_MODEL_BLOB = (
@@ -84,7 +91,7 @@ def edge_synthesize(text: str, out_file: Path) -> None:
     import edge_tts
 
     async def run() -> None:
-        communicate = edge_tts.Communicate(text, EDGE_VOICE, rate="+0%", pitch="+0Hz")
+        communicate = edge_tts.Communicate(text, EDGE_VOICE, rate=EDGE_RATE, pitch=EDGE_PITCH)
         await communicate.save(str(out_file))
 
     asyncio.run(run())
@@ -97,7 +104,7 @@ def piper_synthesize(text: str, out_file: Path) -> None:
         "piper",
         "--model", str(model),
         "--config", str(config),
-        "--length_scale", "1.0",
+        "--length_scale", PIPER_LENGTH_SCALE,
         "--output_file", str(wav_file),
     ]
     subprocess.run(cmd, input=text.encode("utf-8"), check=True, capture_output=True)
@@ -105,13 +112,18 @@ def piper_synthesize(text: str, out_file: Path) -> None:
     wav_file.unlink()
 
 
-def process_audio(raw: Path, target: Path) -> None:
-    """Богатырский тембр: тон ниже на ~6–7 Гц, лёгкий бас, без эха, темп 1.0."""
+def process_audio(raw: Path, target: Path, engine: str) -> None:
+    """Богатырский тембр: подъём низов, бас, без эха и без ускорения."""
     ffmpeg = get_ffmpeg()
+    chain = []
+    if engine == "piper":
+        # Piper не умеет pitch — понижаем тон в FFmpeg, темп сохраняется
+        chain.append(f"rubberband=pitch={PIPER_PITCH_RATIO}")
+    chain += ["equalizer=f=100:t=q:w=1:g=5", "bass=g=4", "loudnorm=I=-16:TP=-1.5:LRA=11"]
     cmd = [
         ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
         "-i", str(raw),
-        "-af", "rubberband=pitch=0.95,bass=g=4,loudnorm=I=-16:TP=-1.5:LRA=11",
+        "-af", ",".join(chain),
         "-ac", "1", "-ar", "22050",
         "-codec:a", "libmp3lame", "-b:a", "96k",
         str(target),
@@ -121,19 +133,25 @@ def process_audio(raw: Path, target: Path) -> None:
         raise RuntimeError(f"FFmpeg failed: {result.stderr.strip()}")
 
 
+def prosody(text: str) -> str:
+    """Паузы для живой интонации: многоточие после вопросов и восклицаний, а не монотонная строка."""
+    text = text.replace("? ", "?.. ").replace("! ", "!.. ")
+    return text
+
+
 def collect_lines() -> list[tuple[str, str]]:
     data = json.loads(DATA_FILE.read_text(encoding="utf-8"))
     lines: list[tuple[str, str]] = []
     letters = "АБВГ"
     for q in data["questions"]:
-        text = q.get("audio") or q["text"]
+        text = prosody(q.get("audio") or q["text"])
         if q.get("type") == "choice" and q.get("options"):
             # Ведущий зачитывает варианты, чтобы играли и дети.
             opts = "; ".join(f"{letters[i]}: {o}" for i, o in enumerate(q["options"]))
             text = f"{text} Варианты: {opts}."
         lines.append((q["id"], text))
     for key, text in data["reactions"].items():
-        lines.append((f"react-{key}", text))
+        lines.append((f"react-{key}", prosody(text)))
     return lines
 
 
@@ -189,7 +207,7 @@ def main() -> None:
                 edge_synthesize(text, raw)
             else:
                 piper_synthesize(text, raw)
-            process_audio(raw, target)
+            process_audio(raw, target, engine)
         return key
 
     done = 0
