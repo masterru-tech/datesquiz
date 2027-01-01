@@ -45,8 +45,11 @@ export function matchesAccept(input: string, q: Question): boolean {
   return q.accept.some((a) => normalize(a) === n);
 }
 
+/** Версия озвучки: при смене MP3 увеличиваем, чтобы браузер не взял старые файлы из кэша. */
+export const AUDIO_VERSION = '3';
+
 export function audioUrl(key: string): string {
-  return `${BASE}audio/${key}.mp3`;
+  return `${BASE}audio/${key}.mp3?v=${AUDIO_VERSION}`;
 }
 
 export function illustrationUrl(name: string): string {
