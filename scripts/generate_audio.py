@@ -17,6 +17,7 @@ import asyncio
 import base64
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -31,10 +32,9 @@ AUDIO_DIR = ROOT / "public" / "audio"
 CACHE_DIR = Path(os.environ.get("DATESQUIZ_CACHE", "/tmp/datesquiz-tts"))
 
 EDGE_VOICE = "ru-RU-SvetlanaNeural"
-EDGE_PITCH = "-4Hz"
-EDGE_RATE = "-5%"
-PIPER_LENGTH_SCALE = "1.05"  # длиннее = медленнее (≈ -5%)
-PIPER_PITCH_RATIO = "0.98"  # понижение тона для Piper (≈ -4 Гц)
+EDGE_PITCH = "-2Hz"
+EDGE_RATE = "-3%"
+PIPER_LENGTH_SCALE = "1.0"  # обычная скорость, без растягивания
 PIPER_MODEL_NAME = "ru_RU-irina-medium"
 # Файлы модели (GitHub API blob и конфиг); используются только если нет локальной копии.
 PIPER_MODEL_BLOB = (
@@ -101,6 +101,7 @@ def piper_synthesize(text: str, out_file: Path) -> None:
         "--model", str(model),
         "--config", str(config),
         "--length_scale", PIPER_LENGTH_SCALE,
+        "--sentence-silence", "0.25",
         "--output_file", str(wav_file),
     ]
     subprocess.run(cmd, input=text.encode("utf-8"), check=True, capture_output=True)
@@ -109,13 +110,9 @@ def piper_synthesize(text: str, out_file: Path) -> None:
 
 
 def process_audio(raw: Path, target: Path, engine: str) -> None:
-    """Без эха и без ускорения: для Piper понижаем тон, затем выравниваем громкость."""
+    """Только выравнивание громкости. Без сдвига тона, эха и ускорения (rubberband ломает речь)."""
     ffmpeg = get_ffmpeg()
-    chain = []
-    if engine == "piper":
-        # Piper не умеет pitch — понижаем тон в FFmpeg, темп сохраняется
-        chain.append(f"rubberband=pitch={PIPER_PITCH_RATIO}")
-    chain += ["loudnorm=I=-16:TP=-1.5:LRA=11"]
+    chain = ["loudnorm=I=-16:TP=-1.5:LRA=11"]
     cmd = [
         ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
         "-i", str(raw),
@@ -129,10 +126,51 @@ def process_audio(raw: Path, target: Path, engine: str) -> None:
         raise RuntimeError(f"FFmpeg failed: {result.stderr.strip()}")
 
 
+GEN_MONTHS = {
+    "января": "января", "февраля": "февраля", "марта": "марта", "апреля": "апреля",
+    "мая": "мая", "июня": "июня", "июля": "июля", "августа": "августа",
+    "сентября": "сентября", "октября": "октября", "ноября": "ноября", "декабря": "декабря",
+}
+# порядковые числительные в родительном падеже для дат («первого января»)
+GEN_DAYS = [
+    "", "первого", "второго", "третьего", "четвёртого", "пятого", "шестого", "седьмого", "восьмого",
+    "девятого", "десятого", "одиннадцатого", "двенадцатого", "тринадцатого", "четырнадцатого",
+    "пятнадцатого", "шестнадцатого", "семнадцатого", "восемнадцатого", "девятнадцатого", "двадцатого",
+    "двадцать первого", "двадцать второго", "двадцать третьего", "двадцать четвёртого", "двадцать пятого",
+    "двадцать шестого", "двадцать седьмого", "двадцать восьмого", "двадцать девятого", "тридцатого",
+    "тридцать первого",
+]
+
+
+def speakable(text: str) -> str:
+    """Текст для синтеза речи: числа и знаки превращаются в слова, лишние символы убираются.
+
+    Каждая реплика остаётся целым предложением с обычной пунктуацией — TTS сам ставит паузы.
+    """
+    from num2words import num2words  # pip install num2words
+
+    t = text.replace("«", "").replace("»", "").replace("„", "").replace("“", "").replace("”", "")
+    t = t.replace("…", "...").replace("—", ", ").replace("–", " ").replace("−", " минус ")
+    t = re.sub(r"\+(?=\d)", "плюс ", t)
+    t = re.sub(r"(\d+)\s*%", r"\1 процентов", t)
+
+    def date(m: re.Match) -> str:
+        day = int(m.group(1))
+        month = m.group(2)
+        return f"{GEN_DAYS[day]} {month}" if 1 <= day <= 31 else m.group(0)
+
+    t = re.sub(r"\b(\d{1,2})\s+(" + "|".join(GEN_MONTHS) + r")\b", date, t)
+    t = re.sub(r"\d+", lambda m: num2words(int(m.group(0)), lang="ru"), t)
+    t = t.replace("одна тысяча", "тысяча")
+    t = re.sub(r"\s+([,.!?])", r"\1", t)
+    t = re.sub(r"\s+", " ", t).strip()
+    if t and t[-1] not in ".!?":
+        t += "."
+    return t
+
+
 def prosody(text: str) -> str:
-    """Паузы для живой интонации: многоточие после вопросов и восклицаний, а не монотонная строка."""
-    text = text.replace("? ", "?.. ").replace("! ", "!.. ")
-    return text
+    return speakable(text)
 
 
 def collect_lines() -> list[tuple[str, str]]:
