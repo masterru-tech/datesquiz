@@ -8,9 +8,9 @@ export const QUESTIONS = data.questions as unknown as Question[];
 export const REACTIONS = data.reactions as Record<string, string>;
 export const TOTAL_CELLS = QUESTIONS.length;
 /** Состав по умолчанию на старте и допустимые границы (от 2 до 8 игроков). */
-export const DEFAULT_PLAYERS_COUNT = 6;
+export const DEFAULT_PLAYERS_COUNT = 10;
 export const MIN_PLAYERS = 2;
-export const MAX_PLAYERS = 8;
+export const MAX_PLAYERS = 10;
 export const DEFAULT_NAMES = Array.from({ length: DEFAULT_PLAYERS_COUNT }, (_, i) => `Игрок ${i + 1}`);
 
 export function questionAt(col: number, row: number): Question {
@@ -20,8 +20,8 @@ export function questionAt(col: number, row: number): Question {
 }
 
 /** Следующий по кругу среди оставшихся игроков (n — текущее число игроков). */
-export function nextPlayerIndex(i: number, n: number): number {
-  return n > 0 ? (i + 1) % n : 0;
+export function nextPlayerIndex(i: number, n: number, dir: 1 | -1 = 1): number {
+  return n > 0 ? (((i + dir) % n) + n) % n : 0;
 }
 
 export function addTo(scores: number[], idx: number, delta: number): number[] {
@@ -50,7 +50,7 @@ export function matchesAccept(input: string, q: Question): boolean {
 }
 
 /** Версия озвучки: при смене MP3 увеличиваем, чтобы браузер не взял старые файлы из кэша. */
-export const AUDIO_VERSION = '4';
+export const AUDIO_VERSION = '5';
 
 export function audioUrl(key: string): string {
   return `${BASE}audio/${key}.mp3?v=${AUDIO_VERSION}`;

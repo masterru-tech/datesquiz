@@ -1,17 +1,13 @@
 #!/usr/bin/env python3
-"""Генерация озвучки ведущего в public/audio/.
+"""Генерация озвучки ведущей в public/audio/.
 
-Мужской богатырский голос-сказитель, медленнее и солиднее, без ускорения:
-  * основной движок — edge-tts, голос ru-RU-DmitryNeural, pitch="-15Hz", rate="-10%";
-  * если сервис Microsoft недоступен — локальный Piper ru_RU-dmitri-medium:
-    length_scale 1.1 (≈ -10% скорости) и понижение тона в FFmpeg (rubberband pitch 0.89,
-    что соответствует примерно -15 Гц), потому что Piper не умеет менять pitch сам.
+Смешная старушка-сказочница, обычная скорость, без эха:
+  * основной движок — edge-tts, голос ru-RU-SvetlanaNeural, pitch="-4Hz", rate="-5%";
+  * если сервис Microsoft недоступен — локальный Piper ru_RU-irina-medium:
+    length_scale 1.05 (≈ -5% скорости), понижение тона в FFmpeg (rubberband pitch 0.98,
+    ≈ -4 Гц), потому что Piper не умеет менять pitch сам.
 
-Общая постобработка FFmpeg: equalizer (подъём низов на 100 Гц), bass=g=4, loudnorm.
-Эха нет, atempo не используется: воспроизведение идёт с playbackRate = 1.0.
-
-Выразительность: в тексты добавлены паузы (многоточия) и акценты (восклицания),
-а некоторые фразы начинаются со «Слушай внимательно!..».
+Постобработка FFmpeg: loudnorm. atempo не используется: playbackRate = 1.0.
 """
 
 from __future__ import annotations
@@ -34,20 +30,20 @@ DATA_FILE = ROOT / "src" / "data" / "questions.json"
 AUDIO_DIR = ROOT / "public" / "audio"
 CACHE_DIR = Path(os.environ.get("DATESQUIZ_CACHE", "/tmp/datesquiz-tts"))
 
-EDGE_VOICE = "ru-RU-DmitryNeural"
-EDGE_PITCH = "-15Hz"
-EDGE_RATE = "-10%"
-PIPER_LENGTH_SCALE = "1.1"  # длиннее = медленнее (≈ -10%)
-PIPER_PITCH_RATIO = "0.89"  # понижение тона для Piper (≈ -15 Гц)
-PIPER_MODEL_NAME = "ru_RU-dmitri-medium"
+EDGE_VOICE = "ru-RU-SvetlanaNeural"
+EDGE_PITCH = "-4Hz"
+EDGE_RATE = "-5%"
+PIPER_LENGTH_SCALE = "1.05"  # длиннее = медленнее (≈ -5%)
+PIPER_PITCH_RATIO = "0.98"  # понижение тона для Piper (≈ -4 Гц)
+PIPER_MODEL_NAME = "ru_RU-irina-medium"
 # Файлы модели (GitHub API blob и конфиг); используются только если нет локальной копии.
 PIPER_MODEL_BLOB = (
-    "https://api.github.com/repos/Fahrenheight352/losyash/git/blobs/"
-    "850fd015f0c142cff0e0e5db191ef0aa88f6fb3e"
+    "https://api.github.com/repos/fetgrigory/Voice_Assistant/git/blobs/"
+    "bff2b025e7e5b36a610fe54eeb0aac0e28bf71a0"
 )
 PIPER_CONFIG_URL = (
     "https://api.github.com/repos/smseagle/piper-voices/contents/"
-    "ru/ru_RU/dmitri/medium/ru_RU-dmitri-medium.onnx.json"
+    "ru/ru_RU/irina/medium/ru_RU-irina-medium.onnx.json"
 )
 
 
@@ -113,13 +109,13 @@ def piper_synthesize(text: str, out_file: Path) -> None:
 
 
 def process_audio(raw: Path, target: Path, engine: str) -> None:
-    """Богатырский тембр: подъём низов, бас, без эха и без ускорения."""
+    """Без эха и без ускорения: для Piper понижаем тон, затем выравниваем громкость."""
     ffmpeg = get_ffmpeg()
     chain = []
     if engine == "piper":
         # Piper не умеет pitch — понижаем тон в FFmpeg, темп сохраняется
         chain.append(f"rubberband=pitch={PIPER_PITCH_RATIO}")
-    chain += ["equalizer=f=100:t=q:w=1:g=5", "bass=g=4", "loudnorm=I=-16:TP=-1.5:LRA=11"]
+    chain += ["loudnorm=I=-16:TP=-1.5:LRA=11"]
     cmd = [
         ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
         "-i", str(raw),

@@ -9,10 +9,12 @@ interface Props {
 }
 
 export default function PlayerBar({ players, scores, current, changes, onRemove }: Props) {
-  const cols = Math.max(1, players.length);
+  // До 5 игроков — одна строка; больше — две строки (компактная сетка для 10 карточек)
+  const n = players.length;
+  const cols = Math.max(1, n <= 5 ? n : Math.ceil(n / 2));
   return (
     <div
-      className="grid gap-[0.6vw] pt-[1.2vh]"
+      className="grid gap-[0.5vw] gap-y-[0.8vh] pt-[1vh]"
       style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
     >
       {players.map((name, i) => {
@@ -36,10 +38,10 @@ export default function PlayerBar({ players, scores, current, changes, onRemove 
               ✕
             </button>
             <div className="min-w-0">
-              <div className="truncate font-display text-[min(1.5vw,2.7vh)] leading-tight text-white">{name}</div>
+              <div className="truncate font-display text-[min(1.3vw,2.3vh)] leading-tight text-white">{name}</div>
               <div className="truncate text-[min(1vw,1.7vh)] text-white/70">{active ? '▶ Ходит сейчас' : 'Ожидает хода'}</div>
             </div>
-            <div className="shrink-0 font-display text-[min(2vw,3.6vh)] tabular-nums text-gold">{scores[i]}</div>
+            <div className="shrink-0 font-display text-[min(1.8vw,3.2vh)] tabular-nums text-gold">{scores[i]}</div>
             {changes
               .filter((c) => c.i === i)
               .map((c) => (

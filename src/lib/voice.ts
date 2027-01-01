@@ -1,16 +1,19 @@
 import { REACTIONS, audioUrl } from './content';
 
 /**
- * Озвучка ведущего.
+ * Озвучка ведущей — единый менеджер (singleton).
  * 1) Предзаписанный MP3 из public/audio (HTMLAudioElement, playbackRate 1.0).
- * 2) Если файл не загрузился — window.speechSynthesis с лучшим русским голосом,
- *    только мужской голос (Dmitry / Pavel / Yuri / Artem), pitch 0.8, rate 1.0.
+ * 2) Если файл не загрузился — window.speechSynthesis с женским русским голосом.
+ * Перед каждым новым запуском предыдущая речь останавливается (pause, currentTime = 0,
+ * speechSynthesis.cancel). Цепочки фраз идут только по onended. Токен защищает от
+ * устаревших колбэков (в том числе при двойном запуске эффектов React StrictMode).
  */
 
 type Listener = (speaking: boolean) => void;
 
 const listeners = new Set<Listener>();
-let current: HTMLAudioElement | null = null;
+let audio: HTMLAudioElement | null = null;
+let token = 0;
 
 export function onSpeaking(listener: Listener): () => void {
   listeners.add(listener);
@@ -23,12 +26,15 @@ function emit(speaking: boolean): void {
   listeners.forEach((l) => l(speaking));
 }
 
+/** Полная остановка: делает устаревшими все ожидающие колбэки цепочек. */
 export function stopVoice(): void {
-  if (current) {
-    current.onended = null;
-    current.onerror = null;
-    current.pause();
-    current = null;
+  token += 1;
+  if (audio) {
+    audio.onended = null;
+    audio.onerror = null;
+    audio.pause();
+    audio.currentTime = 0;
+    audio = null;
   }
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     window.speechSynthesis.cancel();
@@ -36,62 +42,73 @@ export function stopVoice(): void {
   emit(false);
 }
 
-/** Мужские русские голоса системы: Dmitry, Pavel, Yuri, Artem и т.п. */
-const MALE_NAMES = /Dmitry|Dmitri|Pavel|Yuri|Artem|Maxim|Ivan|Дмитр|Павел|Юрий|Артем|Артём|Максим|Иван/i;
-/** Женские голоса отсеиваются явно, даже если их имя стоит рядом с мужским. */
-const FEMALE_NAMES = /Svetlana|Irina|Elena|Milena|Katya|Tatyana|Natasha|Светлан|Ирин|Елена|Милена|Катя|Татьян|Наташ|female|женск/i;
+const FEMALE_NAMES = /Svetlana|Irina|Milena|Katya|Tatyana|Natasha|Светлан|Ирин|Милена|Катя|Татьян|Наташ|female|женск/i;
 
-function pickMaleRussianVoice(): SpeechSynthesisVoice | undefined {
-  const ru = window.speechSynthesis
-    .getVoices()
-    .filter((v) => v.lang.toLowerCase().startsWith('ru') && !FEMALE_NAMES.test(v.name));
-  return ru.find((v) => MALE_NAMES.test(v.name));
+function pickRussianVoice(): SpeechSynthesisVoice | undefined {
+  const ru = window.speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith('ru'));
+  return ru.find((v) => FEMALE_NAMES.test(v.name)) ?? ru[0];
 }
 
-export function speakFallback(text: string): void {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+function speakFallback(text: string, my: number, onEnd?: () => void): void {
+  const done = () => {
+    if (token !== my) return;
     emit(false);
-    return;
-  }
-  const voice = pickMaleRussianVoice();
-  // Мужского русского голоса нет — ничего не озвучиваем синтезом (остаются MP3 из public/audio)
-  if (!voice) {
-    emit(false);
+    onEnd?.();
+  };
+  if (typeof window === 'undefined' || !('speechSynthesis' in window) || !text) {
+    done();
     return;
   }
   const utter = new SpeechSynthesisUtterance(text);
   utter.lang = 'ru-RU';
-  utter.voice = voice;
-  utter.pitch = 0.8;
-  utter.rate = 1;
-  utter.volume = 1;
-  utter.onstart = () => emit(true);
-  utter.onend = () => emit(false);
-  utter.onerror = () => emit(false);
-  window.speechSynthesis.cancel();
+  const voice = pickRussianVoice();
+  if (voice) utter.voice = voice;
+  utter.pitch = 0.96;
+  utter.rate = 0.95;
+  utter.onstart = () => token === my && emit(true);
+  utter.onend = done;
+  utter.onerror = done;
   window.speechSynthesis.speak(utter);
 }
 
-export function speakKey(key: string, fallbackText: string): void {
-  stopVoice();
+function play(key: string, text: string, my: number, onEnd?: () => void): void {
   const el = new Audio(audioUrl(key));
   el.preload = 'auto';
   el.playbackRate = 1;
-  current = el;
+  audio = el;
   let fellBack = false;
   const fallback = () => {
-    if (fellBack) return;
+    if (fellBack || token !== my) return;
     fellBack = true;
-    if (current === el) current = null;
-    speakFallback(fallbackText);
+    if (audio === el) audio = null;
+    speakFallback(text, my, onEnd);
   };
-  el.onplaying = () => emit(true);
+  el.onplaying = () => token === my && emit(true);
   el.onended = () => {
-    if (current === el) current = null;
+    if (token !== my) return;
+    if (audio === el) audio = null;
     emit(false);
+    onEnd?.();
   };
   el.onerror = fallback;
   el.play().catch(fallback);
+}
+
+/** Одна реплика; onEnd вызывается только если её не перебили. */
+export function speakKey(key: string, text: string, onEnd?: () => void): void {
+  stopVoice();
+  play(key, text, token, onEnd);
+}
+
+/** Цепочка реплик: следующая стартует только по окончании предыдущей. */
+export function playChain(items: [string, string][]): void {
+  stopVoice();
+  const my = token;
+  const step = (i: number) => {
+    if (token !== my || i >= items.length) return;
+    play(items[i][0], items[i][1], my, () => step(i + 1));
+  };
+  step(0);
 }
 
 export function sayReaction(key: string): void {
