@@ -16,6 +16,7 @@ export default function FinalScreen({ players, scores, onNewGame }: Props) {
     .sort((a, b) => b.score - a.score);
   const [first, second, third] = ranking;
   const tie = ranking.length > 1 && ranking[0].score === ranking[1].score;
+  const empty = ranking.length === 0;
 
   useEffect(() => {
     fanfare();
@@ -24,11 +25,12 @@ export default function FinalScreen({ players, scores, onNewGame }: Props) {
   }, []);
 
   // Пьедестал: второе место слева, первое — в центре, третье — справа
+  // Пьедестал только из реально оставшихся игроков
   const podium = [
     { p: second, place: 2, h: 'h-[30vh]', color: 'from-[#d9e2ec] to-[#8795a5]' },
     { p: first, place: 1, h: 'h-[40vh]', color: 'from-[#ffe08a] to-[#d99a2b]' },
     { p: third, place: 3, h: 'h-[23vh]', color: 'from-[#e9a871] to-[#9c5b2a]' },
-  ];
+  ].filter((x) => x.p);
 
   return (
     <div className="bg-festive ornament-bg relative z-10 flex h-full w-full flex-col items-center gap-[2vh] overflow-hidden px-[2vw] py-[2vh]">
@@ -61,7 +63,9 @@ export default function FinalScreen({ players, scores, onNewGame }: Props) {
       </div>
 
       <div className="w-[min(70vw,120vh)] rounded-3xl bg-black/35 p-[2vh] text-[min(2vw,3.4vh)]">
-        {tie ? (
+        {empty ? (
+          <p className="mb-[1vh] text-center font-display text-gold">Все игроки исключены из игры.</p>
+        ) : tie ? (
           <p className="mb-[1vh] text-center font-display text-gold">Ничья на первом месте! Все молодцы!</p>
         ) : (
           <p className="mb-[1vh] text-center font-display text-gold">Победитель: {first.name}! 🎉</p>

@@ -7,8 +7,11 @@ export const COSTS: number[] = data.costs;
 export const QUESTIONS = data.questions as unknown as Question[];
 export const REACTIONS = data.reactions as Record<string, string>;
 export const TOTAL_CELLS = QUESTIONS.length;
-export const PLAYERS_COUNT = 6;
-export const DEFAULT_NAMES = Array.from({ length: PLAYERS_COUNT }, (_, i) => `Игрок ${i + 1}`);
+/** Состав по умолчанию на старте и допустимые границы (от 2 до 8 игроков). */
+export const DEFAULT_PLAYERS_COUNT = 6;
+export const MIN_PLAYERS = 2;
+export const MAX_PLAYERS = 8;
+export const DEFAULT_NAMES = Array.from({ length: DEFAULT_PLAYERS_COUNT }, (_, i) => `Игрок ${i + 1}`);
 
 export function questionAt(col: number, row: number): Question {
   const q = QUESTIONS.find((x) => x.col === col && x.row === row);
@@ -16,8 +19,9 @@ export function questionAt(col: number, row: number): Question {
   return q;
 }
 
-export function nextPlayerIndex(i: number): number {
-  return (i + 1) % PLAYERS_COUNT;
+/** Следующий по кругу среди оставшихся игроков (n — текущее число игроков). */
+export function nextPlayerIndex(i: number, n: number): number {
+  return n > 0 ? (i + 1) % n : 0;
 }
 
 export function addTo(scores: number[], idx: number, delta: number): number[] {

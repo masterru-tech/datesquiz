@@ -33,6 +33,14 @@ export default function App() {
     setOpenId(null);
   };
 
+  const handleRemove = (index: number) => {
+    if (!state) return;
+    const name = state.players[index];
+    const last = state.players.length === 1;
+    const text = `Исключить игрока ${name} из игры?${last ? ' Это последний игрок — игра завершится.' : ''}`;
+    if (window.confirm(text)) dispatch({ type: 'remove', index });
+  };
+
   const handleFinish = () => {
     if (window.confirm('Завершить игру и показать итоги?')) dispatch({ type: 'finish' });
   };
@@ -62,6 +70,7 @@ export default function App() {
           changes={changes}
           onOpen={(q) => setOpenId(q.id)}
           onFinish={handleFinish}
+          onRemove={handleRemove}
         />
       )}
 
