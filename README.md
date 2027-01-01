@@ -39,12 +39,15 @@ npm run build   # сборка в dist/ (tsc + vite build)
 
 ## Озвучка
 
-- Ведущая — смешная старушка-сказочница. Голос `ru-RU-SvetlanaNeural`, pitch `-4Hz`, rate `-5%`.
-- Реплики лежат в `public/audio/` (MP3). Ссылки на файлы содержат версию `?v=…` (см. `AUDIO_VERSION` в `src/lib/content.ts`).
-- Если MP3 не загрузился, используется `speechSynthesis` с женским русским голосом (если он есть в системе).
-- Единый менеджер `src/lib/voice.ts`: перед новой репликой предыдущая останавливается, цепочки идут по `onended`.
-- Пересоздать MP3: `python3 scripts/generate_audio.py` (`--engine edge|piper`, `--force`, `--only <id>`).
-  Фолбэк Piper использует модель `ru_RU-irina-medium`.
+- Основной источник — готовые MP3 в `public/audio/` (121 файл: вопросы, варианты, реакции). Браузерная озвучка — только запасной вариант.
+- Ведущая: голос `ru-RU-SvetlanaNeural` через edge-tts (`pitch="-2Hz"`, `rate="-3%"`), без эха и без сдвига тона в FFmpeg.
+- Если edge-tts недоступен (например, без доступа к Microsoft), скрипт делает MP3 локальным голосом Piper `ru_RU-irina-medium` без сдвига тона.
+  Так звучит не Svetlana, а Irina.
+- Реплики — целые предложения с обычной пунктуацией. Числа и даты перед синтезом превращаются в слова (`num2words`, даты в родительном падеже).
+- Ссылки на файлы содержат версию `?v=…` (см. `AUDIO_VERSION` в `src/lib/content.ts`).
+- Запасной вариант: `speechSynthesis`, только русские голоса (`lang` начинается с `ru`). Если русского голоса нет — тишина, английский голос на русском тексте не используется.
+- Менеджер `src/lib/voice.ts`: перед новой репликой предыдущая останавливается, цепочки идут по `onended`.
+- Пересоздать MP3: `python3 scripts/generate_audio.py --engine edge|piper --force` (для Piper нужен `pip install piper-tts num2words imageio-ffmpeg`).
 
 ## Сохранение
 

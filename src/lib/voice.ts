@@ -42,11 +42,13 @@ export function stopVoice(): void {
   emit(false);
 }
 
-const FEMALE_NAMES = /Svetlana|Irina|Milena|Katya|Tatyana|Natasha|Светлан|Ирин|Милена|Катя|Татьян|Наташ|female|женск/i;
+/** Предпочтительные русские голоса: Microsoft Irina / Svetlana, Google русский и т.п. */
+const PREFERRED = /Irina|Svetlana|Milena|Google русский|Ирина|Светлана|Милена/i;
 
+/** Только русские голоса (lang ru*). Английский голос на русском тексте не используем. */
 function pickRussianVoice(): SpeechSynthesisVoice | undefined {
   const ru = window.speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith('ru'));
-  return ru.find((v) => FEMALE_NAMES.test(v.name)) ?? ru[0];
+  return ru.find((v) => PREFERRED.test(v.name)) ?? ru[0];
 }
 
 function speakFallback(text: string, my: number, onEnd?: () => void): void {
@@ -59,12 +61,17 @@ function speakFallback(text: string, my: number, onEnd?: () => void): void {
     done();
     return;
   }
-  const utter = new SpeechSynthesisUtterance(text);
-  utter.lang = 'ru-RU';
   const voice = pickRussianVoice();
-  if (voice) utter.voice = voice;
-  utter.pitch = 0.96;
-  utter.rate = 0.95;
+  // Русского голоса нет — лучше тишина, чем английский голос на русском тексте
+  if (!voice) {
+    done();
+    return;
+  }
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = voice.lang;
+  utter.voice = voice;
+  utter.pitch = 1;
+  utter.rate = 1;
   utter.onstart = () => token === my && emit(true);
   utter.onend = done;
   utter.onerror = done;
