@@ -9,7 +9,7 @@ interface Props {
 
 export default function PlayerBar({ players, scores, current, changes }: Props) {
   return (
-    <div className="grid grid-cols-5 gap-[1vw] pt-[1vh]">
+    <div className="grid grid-cols-6 gap-[0.8vw] pt-[1vh]">
       {players.map((name, i) => {
         const active = i === current;
         return (
@@ -22,10 +22,10 @@ export default function PlayerBar({ players, scores, current, changes }: Props) 
             }`}
           >
             <div className="min-w-0">
-              <div className="truncate font-display text-[min(2vw,3.4vh)] text-white">{name}</div>
+              <div className="truncate font-display text-[min(1.6vw,2.9vh)] leading-tight text-white">{name}</div>
               <div className="text-[min(1.1vw,1.8vh)] text-white/70">{active ? '▶ Ходит сейчас' : `Игрок ${i + 1}`}</div>
             </div>
-            <div className="shrink-0 font-display text-[min(2.8vw,4.6vh)] tabular-nums text-gold">{scores[i]}</div>
+            <div className="shrink-0 font-display text-[min(2.2vw,3.8vh)] tabular-nums text-gold">{scores[i]}</div>
             {changes
               .filter((c) => c.i === i)
               .map((c) => (

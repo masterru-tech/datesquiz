@@ -1,7 +1,9 @@
 import type { GameState } from '../types';
 import { PLAYERS_COUNT, TOTAL_CELLS, nextPlayerIndex } from './content';
 
-const STORAGE_KEY = 'datesquiz:game:v1';
+// v2: игроков стало 6. Старое сохранение с 5 игроками не загружается.
+const STORAGE_KEY = 'datesquiz:game:v2';
+const OLD_STORAGE_KEYS = ['datesquiz:game:v1'];
 
 export type Action =
   | { type: 'start'; players: string[] }
@@ -40,10 +42,34 @@ export function reducer(state: GameState | null, action: Action): GameState | nu
   }
 }
 
+/** Проверяем сохранение: число игроков и баллов должно совпадать с PLAYERS_COUNT. */
+function isValidState(s: unknown): s is GameState {
+  if (!s || typeof s !== 'object') return false;
+  const g = s as GameState;
+  return (
+    Array.isArray(g.players) &&
+    g.players.length === PLAYERS_COUNT &&
+    Array.isArray(g.scores) &&
+    g.scores.length === PLAYERS_COUNT &&
+    g.scores.every((n) => typeof n === 'number') &&
+    Array.isArray(g.played) &&
+    typeof g.current === 'number' &&
+    g.current >= 0 &&
+    g.current < PLAYERS_COUNT &&
+    typeof g.finished === 'boolean'
+  );
+}
+
 export function loadState(): GameState | null {
   try {
+    // Удаляем сохранения прежних версий (например, с 5 игроками)
+    OLD_STORAGE_KEYS.forEach((k) => localStorage.removeItem(k));
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as GameState) : null;
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (isValidState(parsed)) return parsed;
+    localStorage.removeItem(STORAGE_KEY);
+    return null;
   } catch {
     return null;
   }

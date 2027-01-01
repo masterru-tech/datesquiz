@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { GameState } from '../types';
-import { DEFAULT_NAMES } from '../lib/content';
+import { DEFAULT_NAMES, TOTAL_CELLS } from '../lib/content';
 import { sayReaction, stopVoice } from '../lib/voice';
 import Host from './Host';
 
@@ -37,7 +37,7 @@ export default function StartScreen({ saved, onStart, onContinue }: Props) {
             Праздники · История · Культура · Факты России
           </p>
 
-          <div className="grid w-full grid-cols-1 gap-[1.6vh] md:grid-cols-5 md:gap-[0.8vw]">
+          <div className="grid w-full grid-cols-1 gap-[1.6vh] md:grid-cols-3 md:gap-[0.8vw]">
             {names.map((name, i) => (
               <label key={i} className="flex flex-col gap-[0.8vh]">
                 <span className="text-center font-body text-[min(1.3vw,2.2vh)] font-bold text-emerald-200">
@@ -62,7 +62,7 @@ export default function StartScreen({ saved, onStart, onContinue }: Props) {
 
           {saved && (
             <button type="button" className="btn-ghost text-[min(1.6vw,2.6vh)]" onClick={onContinue}>
-              ↩ Продолжить прошлую игру ({saved.played.length} из 63)
+              ↩ Продолжить прошлую игру ({saved.played.length} из {TOTAL_CELLS})
             </button>
           )}
 

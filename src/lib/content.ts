@@ -7,8 +7,8 @@ export const COSTS: number[] = data.costs;
 export const QUESTIONS = data.questions as unknown as Question[];
 export const REACTIONS = data.reactions as Record<string, string>;
 export const TOTAL_CELLS = QUESTIONS.length;
-export const PLAYERS_COUNT = 5;
-export const DEFAULT_NAMES = ['Игрок 1', 'Игрок 2', 'Игрок 3', 'Игрок 4', 'Игрок 5'];
+export const PLAYERS_COUNT = 6;
+export const DEFAULT_NAMES = Array.from({ length: PLAYERS_COUNT }, (_, i) => `Игрок ${i + 1}`);
 
 export function questionAt(col: number, row: number): Question {
   const q = QUESTIONS.find((x) => x.col === col && x.row === row);
@@ -46,7 +46,7 @@ export function matchesAccept(input: string, q: Question): boolean {
 }
 
 /** Версия озвучки: при смене MP3 увеличиваем, чтобы браузер не взял старые файлы из кэша. */
-export const AUDIO_VERSION = '3';
+export const AUDIO_VERSION = '4';
 
 export function audioUrl(key: string): string {
   return `${BASE}audio/${key}.mp3?v=${AUDIO_VERSION}`;
