@@ -23,8 +23,8 @@ interface Result {
 
 const CAT_LABELS = ['+500', '+200', '0', '−200 соседу'];
 
-/** «Мираж»: фейковое «+700 баллов!» держится 7 секунд до шутки ведущего. */
-const MIRAGE_HOLD_MS = 7000;
+/** «Мираж»: фейковая победа держится 3 секунды (только салют и фанфары), затем резкая шутка ведущего. */
+const MIRAGE_HOLD_MS = 3000;
 
 const FIREWORKS = [
   { top: '18%', left: '22%', color: '#f4c35b' },
@@ -53,15 +53,17 @@ export default function ChaosModal({ q, players, current, scores, onResolve }: P
   const [spinning, setSpinning] = useState(false);
 
   useEffect(() => {
+    // В «Мираже» ведущий молчит до розыгрыша: только звуки победы
+    if (q.event === 'mirage') return;
     speakKey(q.id, q.audio ?? q.text);
     return () => stopVoice();
-  }, [q.id, q.audio, q.text]);
+  }, [q.id, q.event, q.audio, q.text]);
 
   // «Ведущий перепутал» / «Мираж»: эффекты при появлении
   useEffect(() => {
     if (q.event !== 'mirage') return;
+    fanfare();
     firework();
-    // Салют с надписью «+700 баллов!» висит не меньше 7 секунд, затем шутка ведущего
     const t = window.setTimeout(() => {
       laugh();
       sayReaction('mirage');
@@ -303,15 +305,13 @@ export default function ChaosModal({ q, players, current, scores, onResolve }: P
               {fakeMirage ? 'Салют, фанфары… Неужели целых семьсот баллов?!' : q.text}
             </p>
 
-            {fakeMirage && (
-              <div className="h-[1.8vh] w-full overflow-hidden rounded-full bg-white/15" aria-hidden>
-                <div className="h-full rounded-full bg-gold" style={{ animation: `fillBar ${MIRAGE_HOLD_MS / 1000}s linear forwards` }} />
-              </div>
-            )}
 
-            <button type="button" className="btn-ghost self-start" onClick={() => speakKey(q.id, q.audio ?? q.text)}>
-              🔊 Повторить
-            </button>
+
+            {!fakeMirage && (
+              <button type="button" className="btn-ghost self-start" onClick={() => speakKey(q.id, q.audio ?? q.text)}>
+                🔊 Повторить
+              </button>
+            )}
 
             {q.event === 'catBag' && (
               <div className="rounded-3xl bg-white/10 px-[4vw] py-[3vh] text-center font-display text-[min(4vw,7vh)] text-gold">
