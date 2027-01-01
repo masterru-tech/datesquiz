@@ -24,16 +24,18 @@ interface Result {
   reaction?: string;
 }
 
-/** «Мираж бабушки»: салют начинается, затем голос; вторая фаза — только по окончанию аудио. */
-const MIRAGE_VOICE_DELAY_MS = 900;
-/** Резерв: если аудио так и не начало звучать, переходим ко второй фазе через это время. */
-const MIRAGE_NO_AUDIO_MS = 3000;
+/** «Мираж бабушки»: фанфара звучит ~1.2 с, голос начинается после неё, чтобы не накладываться. */
+const MIRAGE_VOICE_DELAY_MS = 1300;
+/** Пауза между звуковым эффектом и репликой ведущей, чтобы они не звучали вместе. */
+const SFX_TO_VOICE_MS = 1300;
+/** Фолбэк (только если аудио не стартовало): примерно 70 мс на символ + запас. */
+const fallbackMs = (text: string) => 1500 + text.length * 70;
 const SPIN_TOTAL_TICKS = 26;
 
 const COIN = ['Орёл', 'Решка'];
 const CAT = ['+500 баллов', 'Ноль баллов', '−250 баллов', 'Обмен с беднейшим'];
 const FATE = ['+450 баллов', 'Обнуление до нуля', 'Смена знака очков', '−450 баллов'];
-const MIRAGE_SPIN = ['+200 очков', '−200 очков'];
+const MIRAGE_SPIN = ['+200 очков', '−200 очков', 'Обнуление очков у всех'];
 
 /** Индекс самого бедного среди остальных (или −1, если игрок один). */
 function poorestOther(scores: number[], cur: number): number {
@@ -69,6 +71,7 @@ export default function ChaosModal({ q, players, current, dir, scores, onResolve
   const [spinning, setSpinning] = useState(false);
   const [twist, setTwist] = useState(false);
   const spinRef = useRef<((k: number) => void) | null>(null);
+  const reactTimer = useRef<number>(0);
 
   const fakeMirage = q.event === 'mirage' && !twist && !result;
 
@@ -87,6 +90,7 @@ export default function ChaosModal({ q, players, current, dir, scores, onResolve
     firework();
     let started = false;
     let fallback = 0;
+    const phrase = q.audio ?? q.text;
     const unsub = onSpeaking((on) => {
       if (on) started = true;
     });
@@ -96,11 +100,11 @@ export default function ChaosModal({ q, players, current, dir, scores, onResolve
       setTwist(true);
     };
     const voice = window.setTimeout(() => {
-      speakKey(q.id, q.audio ?? q.text, goTwist);
+      speakKey(q.id, phrase, goTwist);
     }, MIRAGE_VOICE_DELAY_MS);
     fallback = window.setTimeout(() => {
       if (!started) goTwist();
-    }, MIRAGE_VOICE_DELAY_MS + MIRAGE_NO_AUDIO_MS);
+    }, MIRAGE_VOICE_DELAY_MS + fallbackMs(phrase));
     return () => {
       window.clearTimeout(voice);
       window.clearTimeout(fallback);
@@ -111,6 +115,12 @@ export default function ChaosModal({ q, players, current, dir, scores, onResolve
   }, [q.id, q.event]);
 
   // Барабан: сначала быстро, потом всё медленнее, останавливается на случайном секторе
+  // При размонтировании: сброс отложенной реплики и речи
+  useEffect(() => () => {
+    window.clearTimeout(reactTimer.current);
+    stopVoice();
+  }, []);
+
   useEffect(() => {
     if (!spinning) return;
     const finish = spinRef.current;
@@ -137,10 +147,16 @@ export default function ChaosModal({ q, players, current, dir, scores, onResolve
 
   const show = (r: Result) => {
     setResult(r);
-    if (r.reaction) sayReaction(r.reaction);
+    // Эффект звучит первым, реплика ведущей — после него (без наложения)
+    window.clearTimeout(reactTimer.current);
     if (r.tone === 'good') fanfare();
     else if (r.tone === 'bad') buzz();
     else click();
+    if (r.reaction) {
+      const key = r.reaction;
+      stopVoice();
+      reactTimer.current = window.setTimeout(() => sayReaction(key), SFX_TO_VOICE_MS);
+    }
   };
 
   const spin = (labels: string[], finish: (k: number) => void) => {
@@ -308,11 +324,14 @@ export default function ChaosModal({ q, players, current, dir, scores, onResolve
     return { scores: addTo(scores, current, -450), dir, title: '−450 баллов', text: 'Судьба оказалась злодейкой.', tone: 'bad', reaction: 'fate' };
   };
 
-  // 1000 — вторая фаза: барабан +200 / −200 (50/50)
-  const mirageSpinOutcome = (k: number): Result =>
-    k === 0
-      ? { scores: addTo(scores, current, 200), dir, title: '+200 очков!', text: 'Барабан выбрал плюс двести!', tone: 'good' }
-      : { scores: addTo(scores, current, -200), dir, title: '−200 очков', text: 'Барабан выбрал минус двести.', tone: 'bad' };
+  // 1000 — вторая фаза: три сектора барабана
+  const mirageSpinOutcome = (k: number): Result => {
+    if (k === 0)
+      return { scores: addTo(scores, current, 200), dir, title: '+200 очков!', text: `${players[current]} получает 200 баллов.`, tone: 'good', reaction: 'mirageUp' };
+    if (k === 1)
+      return { scores: addTo(scores, current, -200), dir, title: '−200 очков', text: `${players[current]} теряет 200 баллов.`, tone: 'bad', reaction: 'mirageDown' };
+    return { scores: scores.map(() => 0), dir, title: 'Обнуление у всех', text: 'У всех игроков баллы стали нулём.', tone: 'bad', reaction: 'mirageZero' };
+  };
 
   const renderControls = () => {
     if (result || fakeMirage || spinning) return null;
@@ -393,7 +412,7 @@ export default function ChaosModal({ q, players, current, dir, scores, onResolve
       case 'mirage':
         return twist ? (
           <button type="button" className="btn-gold" onClick={() => spin(MIRAGE_SPIN, (k) => show(mirageSpinOutcome(k)))}>
-            🥁 Вращать барабан
+            🎡 Вращать барабан
           </button>
         ) : null;
       default:
@@ -403,8 +422,9 @@ export default function ChaosModal({ q, players, current, dir, scores, onResolve
 
   const nextName = players[nextPlayerIndex(current, n, result ? result.dir : dir)];
 
-  const title = fakeMirage ? '🎉 +1000 очков! 🎉' : q.event === 'mirage' && twist && !result ? 'Или ... почти..' : q.title;
-  const text = fakeMirage ? q.audio ?? q.text : q.event === 'mirage' && twist && !result ? ' ' : q.text;
+  const mirageTwist = q.event === 'mirage' && twist && !result;
+  const title = fakeMirage ? q.audio ?? q.text : mirageTwist ? 'Или ... почти..' : q.title;
+  const text = fakeMirage || mirageTwist ? '' : q.text;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#01080f]/80 p-[2vh] backdrop-blur-sm">

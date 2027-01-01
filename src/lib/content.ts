@@ -50,7 +50,7 @@ export function matchesAccept(input: string, q: Question): boolean {
 }
 
 /** Версия озвучки: при смене MP3 увеличиваем, чтобы браузер не взял старые файлы из кэша. */
-export const AUDIO_VERSION = '5';
+export const AUDIO_VERSION = '6';
 
 export function audioUrl(key: string): string {
   return `${BASE}audio/${key}.mp3?v=${AUDIO_VERSION}`;
