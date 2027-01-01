@@ -1,13 +1,18 @@
 export type QType = 'choice' | 'input' | 'bonus' | 'chaos' | 'hybrid';
 
 export type ChaosEvent =
-  | 'trap'
-  | 'redblue'
-  | 'snowSwap'
-  | 'leftSwap'
+  | 'coin'
+  | 'swapRight'
+  | 'debt'
+  | 'luxury'
   | 'catBag'
-  | 'hostMixup'
+  | 'hand'
+  | 'reverse'
+  | 'boxes'
+  | 'fate'
   | 'mirage';
+
+export type Dir = 1 | -1;
 
 export interface Question {
   id: string;
@@ -32,6 +37,7 @@ export interface GameState {
   scores: number[];
   played: string[];
   current: number;
+  dir: Dir;
   finished: boolean;
 }
 

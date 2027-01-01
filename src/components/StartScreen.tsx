@@ -64,7 +64,7 @@ export default function StartScreen({ saved, onStart, onContinue }: Props) {
             Праздники · История · Культура · Факты России
           </p>
 
-          <div className="grid w-full grid-cols-1 gap-[1.4vh] md:grid-cols-3 md:gap-[0.8vw]">
+          <div className="grid w-full grid-cols-1 gap-[1.4vh] md:grid-cols-5 md:gap-[0.6vw]">
             {entries.map((e, i) => (
               <div key={e.id} className="flex min-w-0 flex-col gap-[0.6vh]">
                 <span className="text-center font-body text-[min(1.3vw,2.2vh)] font-bold text-emerald-200">

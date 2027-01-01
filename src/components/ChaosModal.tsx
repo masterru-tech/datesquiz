@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
-import type { Question } from '../types';
+import { useEffect, useRef, useState } from 'react';
+import type { Dir, Question } from '../types';
 import { addTo, nextPlayerIndex, swap } from '../lib/content';
-import { sayReaction, speakKey, stopVoice } from '../lib/voice';
-import { buzz, click, firework, fanfare, laugh, whoosh } from '../lib/sfx';
+import { speakKey, sayReaction, stopVoice } from '../lib/voice';
+import { buzz, click, fanfare, firework, laugh, whoosh } from '../lib/sfx';
 import Host from './Host';
 import Motes from './Motes';
 
@@ -10,57 +10,75 @@ interface Props {
   q: Question;
   players: string[];
   current: number;
+  dir: Dir;
   scores: number[];
-  onResolve: (scores: number[]) => void;
+  onResolve: (scores: number[], dir: Dir) => void;
 }
 
 interface Result {
   scores: number[];
+  dir: Dir;
   title: string;
   text: string;
   tone: 'good' | 'bad' | 'neutral';
+  reaction?: string;
 }
 
-const CAT_LABELS = ['+500', '+200', '0', '−200 соседу'];
-
-/** «Мираж»: фейковая победа держится 3 секунды (только салют и фанфары), затем резкая шутка ведущего. */
+/** «Мираж бабушки»: фейковый выигрыш держится 3 секунды — только салют и фанфары. */
 const MIRAGE_HOLD_MS = 3000;
+const SPIN_TICKS = 22;
+const SPIN_MS = 90;
 
-const FIREWORKS = [
-  { top: '18%', left: '22%', color: '#f4c35b' },
-  { top: '14%', left: '70%', color: '#ff4d6d' },
-  { top: '40%', left: '84%', color: '#4dd2ff' },
-  { top: '60%', left: '12%', color: '#7cfc98' },
-  { top: '70%', left: '60%', color: '#c77dff' },
-  { top: '30%', left: '48%', color: '#ffffff' },
-];
+const COIN = ['Орёл', 'Решка'];
+const CAT = ['+500 баллов', 'Ноль баллов', '−250 баллов', 'Обмен с беднейшим'];
+const FATE = ['+450 баллов', 'Обнуление до нуля', 'Смена знака очков', '−450 баллов'];
+const MIRAGE_SPIN = ['−500 баллов', '+500 баллов', 'Обнуление у всех'];
 
-export default function ChaosModal({ q, players, current, scores, onResolve }: Props) {
+/** Индекс самого бедного среди остальных (или −1, если игрок один). */
+function poorestOther(scores: number[], cur: number): number {
+  let idx = -1;
+  scores.forEach((s, i) => {
+    if (i !== cur && (idx < 0 || s < scores[idx])) idx = i;
+  });
+  return idx;
+}
+
+/** Индекс самого богатого среди остальных (или −1). */
+function richestOther(scores: number[], cur: number): number {
+  let idx = -1;
+  scores.forEach((s, i) => {
+    if (i !== cur && (idx < 0 || s > scores[idx])) idx = i;
+  });
+  return idx;
+}
+
+const setAt = (arr: number[], idx: number, value: number): number[] =>
+  arr.map((x, i) => (i === idx ? value : x));
+
+export default function ChaosModal({ q, players, current, dir, scores, onResolve }: Props) {
   const n = players.length;
-  const rightIdx = (current + 1) % n;
-  const leftIdx = (current + n - 1) % n;
-  let leaderIdx = -1;
-  for (let i = 0; i < n; i++) {
-    if (i === current) continue;
-    if (leaderIdx < 0 || scores[i] > scores[leaderIdx]) leaderIdx = i;
-  }
-  const leaderAhead = leaderIdx >= 0 && scores[leaderIdx] > scores[current];
   const solo = n < 2;
+  const right = (current + 1) % n;
+  const left = (current - 1 + n) % n;
 
   const [result, setResult] = useState<Result | null>(null);
-  const [shaking, setShaking] = useState(false);
-  const [whooshKey, setWhooshKey] = useState(0);
+  const [boxBad] = useState<number>(() => (Math.random() < 0.5 ? 0 : 1));
+  const [spinLabels, setSpinLabels] = useState<string[]>([]);
   const [spinIdx, setSpinIdx] = useState(0);
   const [spinning, setSpinning] = useState(false);
+  const [jokeShown, setJokeShown] = useState(false);
+  const spinRef = useRef<((k: number) => void) | null>(null);
 
+  const fakeMirage = q.event === 'mirage' && !jokeShown && !result;
+
+  // Озвучка введения (в «Мираже» ведущая молчит до шутки)
   useEffect(() => {
-    // В «Мираже» ведущий молчит до розыгрыша: только звуки победы
     if (q.event === 'mirage') return;
     speakKey(q.id, q.audio ?? q.text);
     return () => stopVoice();
   }, [q.id, q.event, q.audio, q.text]);
 
-  // «Ведущий перепутал» / «Мираж»: эффекты при появлении
+  // «Мираж»: 3 секунды салюта и фанфар без речи, затем резкая шутка с голосом
   useEffect(() => {
     if (q.event !== 'mirage') return;
     fanfare();
@@ -68,236 +86,315 @@ export default function ChaosModal({ q, players, current, scores, onResolve }: P
     const t = window.setTimeout(() => {
       laugh();
       sayReaction('mirage');
-      setResult({
-        scores: addTo(scores, current, 200),
-        title: 'Шутка! На самом деле +200',
-        text: 'Ха-ха-ха! Зато честно заработано!',
-        tone: 'neutral',
-      });
+      setJokeShown(true);
     }, MIRAGE_HOLD_MS);
     return () => window.clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q.id]);
+  }, [q.id, q.event]);
 
-  // Рулетка «Кот в мешке»
+  // Рулетка: крутится по секторам и останавливается на случайном
   useEffect(() => {
     if (!spinning) return;
-    const final = Math.floor(Math.random() * CAT_LABELS.length);
+    const finish = spinRef.current;
+    const len = spinLabels.length;
+    const final = Math.floor(Math.random() * len);
     let ticks = 0;
     const id = window.setInterval(() => {
       ticks += 1;
-      if (ticks < 26) {
-        setSpinIdx((i) => (i + 1) % CAT_LABELS.length);
+      if (ticks < SPIN_TICKS) {
+        setSpinIdx((i) => (i + 1) % len);
         click();
         return;
       }
       window.clearInterval(id);
       setSpinIdx(final);
       setSpinning(false);
-      const out = catOutcome(final);
-      show(out, final === 0 || final === 1 ? 'swap' : 'chaos');
-    }, 90);
+      finish?.(final);
+    }, SPIN_MS);
     return () => window.clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [spinning]);
 
-  const catOutcome = (i: number): Result => {
-    switch (i) {
-      case 0:
-        return { scores: addTo(scores, current, 500), title: '+500 баллов!', text: 'Кот выпрыгнул из мешка с золотом!', tone: 'good' };
-      case 1:
-        return { scores: addTo(scores, current, 200), title: '+200 баллов', text: 'Неплохой подарок из мешка.', tone: 'good' };
-      case 2:
-        return { scores, title: '0 баллов', text: 'В мешке оказалась пустота… Кот сбежал.', tone: 'neutral' };
-      default:
-        // Один игрок: соседей нет, баллы не уходят никому
-        if (solo) return { scores, title: 'Соседей нет', text: 'Ходит один игрок — баллы остаются у вас.', tone: 'neutral' };
-        return {
-          scores: addTo(addTo(scores, current, -200), rightIdx, 200),
-          title: 'Отдаём 200 соседу справа',
-          text: `${players[current]} отдаёт 200 баллов: ${players[rightIdx]} получает 200!`,
-          tone: 'neutral',
-        };
-    }
-  };
-
-  const show = (r: Result, reaction?: string) => {
+  const show = (r: Result) => {
     setResult(r);
-    if (reaction) sayReaction(reaction);
+    if (r.reaction) sayReaction(r.reaction);
     if (r.tone === 'good') fanfare();
     else if (r.tone === 'bad') buzz();
     else click();
   };
 
-  const onTrap = () => {
-    setShaking(true);
-    show(
-      {
-        scores: addTo(scores, current, -500),
-        title: 'Ну я же предупреждал!',
-        text: '-500 баллов. Ведущий качает головой…',
-        tone: 'bad',
-      },
-      'trap',
-    );
+  const spin = (labels: string[], finish: (k: number) => void) => {
+    spinRef.current = finish;
+    setSpinLabels(labels);
+    setSpinIdx(0);
+    setSpinning(true);
   };
 
-  const onRedBlue = (red: boolean) => {
-    show(
-      red
-        ? { scores: addTo(scores, current, 300), title: 'Красный! +300', text: 'Пламя удачи согрело ваш счёт!', tone: 'good' }
-        : { scores: addTo(scores, current, -300), title: 'Синий! −300', text: 'Неудача… держитесь!', tone: 'bad' },
-      red ? 'red' : 'blue',
-    );
+  const neutral = (title: string, text: string, reaction?: string): Result => ({
+    scores,
+    dir,
+    title,
+    text,
+    tone: 'neutral',
+    reaction,
+  });
+
+  // 100 — «Орёл или решка»
+  const onCoin = (guess: number) => {
+    spin(COIN, (k) => {
+      const win = k === guess;
+      show({
+        scores: addTo(scores, current, win ? 200 : -100),
+        dir,
+        title: win ? 'Угадали! +200 баллов' : 'Не угадали! −100 баллов',
+        text: `Выпала сторона «${COIN[k]}». ${win ? 'Удача на вашей стороне!' : 'Ничего, бывает!'}`,
+        tone: win ? 'good' : 'bad',
+        reaction: win ? 'coinWin' : 'coinLose',
+      });
+    });
   };
 
-  const onSwap = (target: number) => {
-    whoosh();
-    setWhooshKey((k) => k + 1);
-    window.setTimeout(() => setWhooshKey(0), 1200);
-    show(
-      {
-        scores: swap(scores, current, target),
-        title: 'Вжух! Очки поменялись местами',
-        text: `${players[current]} ⇄ ${players[target]}`,
-        tone: 'neutral',
-      },
-      'swap',
-    );
-  };
-
-  const onLeftSwap = (agree: boolean) => {
+  // 200 — обмен с соседом справа
+  const onSwapRight = (agree: boolean) => {
     if (!agree) {
-      show({ scores, title: 'Без обмена', text: 'Осторожность — тоже мудрость!', tone: 'neutral' });
+      show(neutral('Без обмена', 'Осторожность тоже мудрость.'));
+      return;
+    }
+    if (solo) {
+      show(neutral('Соседей нет', 'Ходит один игрок, менять не с кем.'));
       return;
     }
     whoosh();
-    setWhooshKey((k) => k + 1);
-    window.setTimeout(() => setWhooshKey(0), 1200);
+    show({
+      scores: swap(scores, current, right),
+      dir,
+      title: 'Обмен состоялся!',
+      text: `${players[current]} ⇄ ${players[right]}`,
+      tone: 'neutral',
+      reaction: 'swap',
+    });
+  };
+
+  // 300 — долговая расписка: взять и отдать соседу слева, или отдать в банк
+  const onDebt = (take: boolean) => {
+    const s = take
+      ? addTo(addTo(addTo(scores, current, 300), current, -150), left, 150)
+      : addTo(scores, current, -150);
+    show({
+      scores: s,
+      dir,
+      title: take ? 'Взяли 300 и отдали 150' : 'Отдали 150 в банк',
+      text: take ? `Соседу слева, ${players[left]}, передано 150 баллов.` : 'Баллы ушли в банк.',
+      tone: take ? 'good' : 'bad',
+      reaction: 'debt',
+    });
+  };
+
+  // 400 — налог на роскошь
+  const onLuxury = () => {
+    if (solo) {
+      show(neutral('Налог платить некому', 'Вы один за столом.'));
+      return;
+    }
+    if (scores[current] >= Math.max(...scores)) {
+      const poor = poorestOther(scores, current);
+      show({
+        scores: addTo(addTo(scores, current, -250), poor, 250),
+        dir,
+        title: 'Вы лидер: −250 баллов',
+        text: `Самому бедному, ${players[poor]}, достаётся 250.`,
+        tone: 'bad',
+        reaction: 'luxury',
+      });
+      return;
+    }
+    const lead = richestOther(scores, current);
+    const take = Math.max(0, Math.min(150, scores[lead]));
+    show({
+      scores: addTo(addTo(scores, lead, -take), current, take),
+      dir,
+      title: take > 0 ? `+${take} баллов у лидера` : 'У лидера нечего забрать',
+      text: `${players[lead]} отдаёт ${take} баллов.`,
+      tone: take > 0 ? 'good' : 'neutral',
+      reaction: 'luxury',
+    });
+  };
+
+  // 500 — рулетка кота в мешке
+  const catOutcome = (k: number): Result => {
+    if (k === 0) return { scores: addTo(scores, current, 500), dir, title: '+500 баллов!', text: 'Кот выпрыгнул из мешка с золотом!', tone: 'good', reaction: 'catBag' };
+    if (k === 1) return { scores, dir, title: 'Ноль баллов', text: 'В мешке пусто... Кот сбежал.', tone: 'neutral', reaction: 'catBag' };
+    if (k === 2) return { scores: addTo(scores, current, -250), dir, title: '−250 баллов', text: 'Кот цапнул за руку.', tone: 'bad', reaction: 'catBag' };
+    const poor = poorestOther(scores, current);
+    if (poor < 0) return neutral('Обмен не с кем', 'Соперников нет.', 'catBag');
+    return {
+      scores: swap(scores, current, poor),
+      dir,
+      title: 'Обмен с беднейшим',
+      text: `${players[current]} ⇄ ${players[poor]}`,
+      tone: 'neutral',
+      reaction: 'catBag',
+    };
+  };
+
+  // 600 — рука из-за печки
+  const onHand = (target: number) => {
+    const take = Math.max(0, Math.min(300, scores[target]));
+    show({
+      scores: addTo(addTo(scores, target, -take), current, take),
+      dir,
+      title: `Забрали ${take} баллов!`,
+      text: `У игрока ${players[target]} взято ${take} баллов.`,
+      tone: take > 0 ? 'good' : 'neutral',
+      reaction: 'hand',
+    });
+  };
+
+  // 700 — реверс и пошлина
+  const onReverse = () => {
+    const nd: Dir = dir === 1 ? -1 : 1;
+    show({
+      scores: addTo(addTo(scores, current, -200), left, 200),
+      dir: nd,
+      title: 'Ход развернулся!',
+      text: `Пошлина 200 баллов уходит соседу слева, ${players[left]}.`,
+      tone: 'bad',
+      reaction: 'reverse',
+    });
+  };
+
+  // 800 — две шкатулки (содержимое выбрано случайно при появлении ячейки)
+  const onBox = (i: number) => {
+    const bad = i === boxBad;
     show(
-      {
-        scores: swap(scores, current, leftIdx),
-        title: 'Обмен состоялся!',
-        text: `${players[current]} ⇄ ${players[leftIdx]}`,
-        tone: 'neutral',
-      },
-      'swap',
+      bad
+        ? { scores: addTo(scores, current, -400), dir, title: 'Пусто... −400 баллов', text: 'В этой шкатулке оказалась неудача.', tone: 'bad' }
+        : {
+            scores: addTo(addTo(scores, current, 600), right, 200),
+            dir,
+            title: '+600 баллов вам!',
+            text: `200 баллов ушли соседу справа, ${players[right]}.`,
+            tone: 'good',
+          },
     );
   };
 
-  const onMixup = () => {
-    const all = scores.map((s) => s + 100);
-    show(
-      {
-        scores: addTo(all, current, 200),
-        title: 'Все получают +100!',
-        text: `${players[current]} получает ещё +200! Тост за дружбу: пусть в этом году всё сбудется!`,
-        tone: 'good',
-      },
-      'toast',
-    );
+  // 900 — рулетка судьбы
+  const fateOutcome = (k: number): Result => {
+    const cur = scores[current];
+    if (k === 0) return { scores: addTo(scores, current, 450), dir, title: '+450 баллов!', text: 'Судьба улыбнулась.', tone: 'good', reaction: 'fate' };
+    if (k === 1) return { scores: setAt(scores, current, 0), dir, title: 'Обнуление', text: 'Очки сгорели до нуля.', tone: 'bad', reaction: 'fate' };
+    if (k === 2) return { scores: setAt(scores, current, -cur), dir, title: 'Смена знака!', text: `Было ${cur}, стало ${-cur}.`, tone: 'bad', reaction: 'fate' };
+    return { scores: addTo(scores, current, -450), dir, title: '−450 баллов', text: 'Судьба оказалась злодейкой.', tone: 'bad', reaction: 'fate' };
   };
 
-  const fakeMirage = q.event === 'mirage' && !result;
+  // 1000 — после шутки: рулетка из трёх секторов
+  const mirageOutcome = (k: number): Result => {
+    if (k === 0) return { scores: addTo(scores, current, -500), dir, title: '−500 баллов', text: 'Шутка обернулась платой.', tone: 'bad' };
+    if (k === 1) return { scores: addTo(scores, current, 500), dir, title: '+500 баллов', text: 'Повезло так повезло!', tone: 'good' };
+    return { scores: scores.map(() => 0), dir, title: 'Все обнулились', text: 'У каждого игрока теперь ноль баллов.', tone: 'bad' };
+  };
 
   const renderControls = () => {
-    if (result) return null;
-    // Соседей нет (остался один игрок): обмены пропускаются без изменения баллов
-    if (solo && (q.event === 'snowSwap' || q.event === 'leftSwap')) {
+    if (result || fakeMirage || spinning) return null;
+
+    if (solo && ['swapRight', 'hand', 'luxury'].includes(q.event ?? '')) {
       return (
-        <button
-          type="button"
-          className="btn-gold"
-          onClick={() => show({ scores, title: 'Соседей нет', text: 'Ходит один игрок — баллы остаются у вас.', tone: 'neutral' })}
-        >
+        <button type="button" className="btn-gold" onClick={() => show(neutral('Соперников нет', 'Ходит один игрок.'))}>
           ➜ Продолжить
         </button>
       );
     }
+
     switch (q.event) {
-      case 'trap':
-        return (
-          <button type="button" className="btn-danger" onClick={onTrap}>
-            Всё равно открыть!
-          </button>
-        );
-      case 'redblue':
-        return (
-          <div className="flex gap-[2vw]">
-            <button type="button" className="btn-red" onClick={() => onRedBlue(true)}>🟥 Красный</button>
-            <button type="button" className="btn-blue" onClick={() => onRedBlue(false)}>🟦 Синий</button>
-          </div>
-        );
-      case 'snowSwap':
+      case 'coin':
         return (
           <div className="flex flex-wrap gap-[1.5vw]">
-            <button type="button" className="btn-gold" onClick={() => onSwap(rightIdx)}>
-              🤝 Сосед справа: {players[rightIdx]}
-            </button>
-            {leaderAhead && (
-              <button type="button" className="btn-gold" onClick={() => onSwap(leaderIdx)}>
-                👑 Текущий лидер: {players[leaderIdx]}
-              </button>
-            )}
+            <button type="button" className="btn-gold" onClick={() => onCoin(0)}>🦅 Орёл</button>
+            <button type="button" className="btn-gold" onClick={() => onCoin(1)}>🪙 Решка</button>
           </div>
         );
-      case 'leftSwap':
+      case 'swapRight':
         return (
           <div className="flex flex-wrap gap-[1.5vw]">
-            <button type="button" className="btn-gold" onClick={() => onLeftSwap(true)}>
-              🤝 Меняемся с соседом слева: {players[leftIdx]}
+            <button type="button" className="btn-gold" onClick={() => onSwapRight(true)}>
+              🤝 Меняемся с соседом справа: {players[right]}
             </button>
-            <button type="button" className="btn-ghost" onClick={() => onLeftSwap(false)}>
-              🙅 Не хочу меняться
-            </button>
+            <button type="button" className="btn-ghost" onClick={() => onSwapRight(false)}>🙅 Не хочу меняться</button>
           </div>
+        );
+      case 'debt':
+        return (
+          <div className="flex flex-wrap gap-[1.5vw]">
+            <button type="button" className="btn-gold" onClick={() => onDebt(true)}>
+              💰 Взять 300 и отдать 150 соседу слева
+            </button>
+            <button type="button" className="btn-ghost" onClick={() => onDebt(false)}>🏦 Отдать 150 в банк</button>
+          </div>
+        );
+      case 'luxury':
+        return (
+          <button type="button" className="btn-gold" onClick={onLuxury}>🏛 Применить налог</button>
         );
       case 'catBag':
         return (
-          <button type="button" className="btn-gold" disabled={spinning} onClick={() => setSpinning(true)}>
+          <button type="button" className="btn-gold" onClick={() => spin(CAT, (k) => show(catOutcome(k)))}>
             🎰 Крутить мешок!
           </button>
         );
-      case 'hostMixup':
+      case 'hand':
         return (
-          <button type="button" className="btn-gold" onClick={onMixup}>
-            🎉 Ой, что я наделал? Смотрим!
+          <div className="flex flex-wrap gap-[1vw]">
+            {players.map((p, i) =>
+              i === current ? null : (
+                <button key={i} type="button" className="btn-gold text-[min(2vw,3.4vh)]" onClick={() => onHand(i)}>
+                  Забрать у {p}
+                </button>
+              ),
+            )}
+          </div>
+        );
+      case 'reverse':
+        return (
+          <button type="button" className="btn-gold" onClick={onReverse}>🔄 Развернуть ход</button>
+        );
+      case 'boxes':
+        return (
+          <div className="flex flex-wrap gap-[1.5vw]">
+            <button type="button" className="btn-gold" onClick={() => onBox(0)}>📦 Левая шкатулка</button>
+            <button type="button" className="btn-gold" onClick={() => onBox(1)}>🎁 Правая шкатулка</button>
+          </div>
+        );
+      case 'fate':
+        return (
+          <button type="button" className="btn-gold" onClick={() => spin(FATE, (k) => show(fateOutcome(k)))}>
+            🎰 Крутить рулетку судьбы
           </button>
         );
+      case 'mirage':
+        return jokeShown ? (
+          <button type="button" className="btn-gold" onClick={() => spin(MIRAGE_SPIN, (k) => show(mirageOutcome(k)))}>
+            🎰 Крутить рулетку
+          </button>
+        ) : null;
       default:
         return null;
     }
   };
 
-  const nextName = players[nextPlayerIndex(current, n)];
+  const nextName = players[nextPlayerIndex(current, n, result ? result.dir : dir)];
+
+  const title = fakeMirage ? '+1000 баллов!' : q.event === 'mirage' && jokeShown && !result ? 'Шутка! А теперь плати!' : q.title;
+  const text = fakeMirage
+    ? 'Салют, фанфары… Неужели целая тысяча?!'
+    : q.event === 'mirage' && jokeShown && !result
+      ? 'Крутим рулетку из трёх секторов.'
+      : q.text;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#01080f]/80 p-[2vh] backdrop-blur-sm">
       <div className="frame-festive bg-festive relative flex h-[94vh] w-[min(96vw,176vh)] flex-col overflow-hidden rounded-[3vh] border-[0.5vh] border-gold">
         <Motes local count={40} />
-
-        {fakeMirage && (
-          <>
-            {FIREWORKS.map((f, i) => (
-              <span
-                key={i}
-                className="animate-firework absolute z-20 h-[18vh] w-[18vh] rounded-full"
-                style={{ top: f.top, left: f.left, background: `radial-gradient(circle, ${f.color} 0%, transparent 70%)`, animationDelay: `${i * 0.18}s` }}
-              />
-            ))}
-          </>
-        )}
-
-        {whooshKey > 0 && (
-          <div
-            key={whooshKey}
-            className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center font-display text-[min(10vw,16vh)] text-gold animate-whoosh"
-          >
-            ВЖУХ!
-          </div>
-        )}
-
-        <div className="relative z-10 flex items-center justify-between px-[2.5vw] pt-[2vh]">
+        <div className="relative z-10 flex items-center justify-between px-[2.5vw] pt-[1.5vh]">
           <div className="font-display text-[min(2.2vw,3.6vh)] text-gold">Колесо хаоса · без вопроса</div>
           <div className="rounded-2xl bg-gold px-[1.6vw] py-[0.6vh] font-display text-[min(2.8vw,4.6vh)] text-navy shadow-lg">
             {q.cost}
@@ -308,29 +405,23 @@ export default function ChaosModal({ q, players, current, scores, onResolve }: P
           <div className="flex w-[28%] flex-col items-center justify-center gap-[1.5vh]">
             <Host className="h-[46vh] w-full" />
             <div className="rounded-xl bg-white/10 px-3 py-1 text-[min(1.8vw,3vh)]">
-              Ведущий · ходит: <b className="text-gold">{players[current]}</b>
+              Ведущая · ходит: <b className="text-gold">{players[current]}</b>
             </div>
           </div>
 
-          <div className={`flex min-w-0 flex-1 flex-col justify-center gap-[2.4vh] ${shaking ? 'animate-shake' : ''}`}>
-            <h2 className="font-display text-[min(4.2vw,7vh)] leading-tight text-gold drop-shadow">
-              {fakeMirage ? '+700 баллов!' : q.title}
-            </h2>
-            <p className="text-[min(2.4vw,4vh)] leading-snug text-white">
-              {fakeMirage ? 'Салют, фанфары… Неужели целых семьсот баллов?!' : q.text}
-            </p>
+          <div className="flex min-w-0 flex-1 flex-col justify-center gap-[2.4vh]">
+            <h2 className="font-display text-[min(4.2vw,7vh)] leading-tight text-gold drop-shadow">{title}</h2>
+            <p className="text-[min(2.4vw,4vh)] leading-snug text-white">{text}</p>
 
-
-
-            {!fakeMirage && (
+            {!fakeMirage && !(q.event === 'mirage' && jokeShown && !result) && (
               <button type="button" className="btn-ghost self-start" onClick={() => speakKey(q.id, q.audio ?? q.text)}>
                 🔊 Повторить
               </button>
             )}
 
-            {q.event === 'catBag' && (
+            {spinning && (
               <div className="rounded-3xl bg-white/10 px-[4vw] py-[3vh] text-center font-display text-[min(4vw,7vh)] text-gold">
-                {CAT_LABELS[spinIdx]}
+                {spinLabels[spinIdx]}
               </div>
             )}
 
@@ -344,12 +435,12 @@ export default function ChaosModal({ q, players, current, scores, onResolve }: P
                 <p className="text-[min(2.2vw,3.6vh)] text-white">{result.text}</p>
                 <div className="flex flex-wrap gap-[1vw]">
                   {players.map((p, i) => (
-                    <span key={i} className="rounded-xl bg-white/10 px-[1vw] py-[0.6vh] text-[min(1.9vw,3.2vh)] text-white">
+                    <span key={i} className="rounded-xl bg-white/10 px-[1vw] py-[0.6vh] text-[min(1.8vw,3vh)] text-white">
                       {p}: <b className="text-gold">{result.scores[i]}</b>
                     </span>
                   ))}
                 </div>
-                <button type="button" className="btn-gold self-start" onClick={() => onResolve(result.scores)}>
+                <button type="button" className="btn-gold self-start" onClick={() => onResolve(result.scores, result.dir)}>
                   Дальше ➜ ходит {nextName}
                 </button>
               </div>

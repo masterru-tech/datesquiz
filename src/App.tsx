@@ -22,14 +22,14 @@ export default function App() {
 
   const openQuestion = openId ? QUESTIONS.find((x) => x.id === openId) ?? null : null;
 
-  const handleResolve = (id: string, scores: number[]) => {
+  const handleResolve = (id: string, scores: number[], dir?: 1 | -1) => {
     if (!state) return;
     const diffs = scores
       .map((s, i) => ({ i, d: s - state.scores[i], key: Date.now() + i }))
       .filter((c) => c.d !== 0);
     setChanges(diffs);
     window.setTimeout(() => setChanges([]), 1800);
-    dispatch({ type: 'resolve', id, scores });
+    dispatch({ type: 'resolve', id, scores, dir });
     setOpenId(null);
   };
 
@@ -85,8 +85,9 @@ export default function App() {
             q={openQuestion}
             players={state.players}
             current={state.current}
+            dir={state.dir}
             scores={state.scores}
-            onResolve={(scores) => handleResolve(openQuestion.id, scores)}
+            onResolve={(scores, dir) => handleResolve(openQuestion.id, scores, dir)}
           />
         ) : (
           <QuestionModal
@@ -94,6 +95,7 @@ export default function App() {
             q={openQuestion}
             players={state.players}
             current={state.current}
+            dir={state.dir}
             scores={state.scores}
             onResolve={(scores) => handleResolve(openQuestion.id, scores)}
           />

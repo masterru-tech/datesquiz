@@ -91,7 +91,7 @@ export default function FinalScreen({ players, scores, onNewGame }: Props) {
       </div>
 
       <button type="button" className="btn-gold mb-[1vh] text-[min(2.2vw,3.6vh)]" onClick={onNewGame}>
-        🎄 Новая игра
+        🔁 Новая игра
       </button>
     </div>
   );

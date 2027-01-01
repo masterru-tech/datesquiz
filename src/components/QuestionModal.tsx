@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { Question } from '../types';
+import type { Dir, Question } from '../types';
 import { COLUMNS, addTo, nextPlayerIndex } from '../lib/content';
 import { sayReaction, speakKey } from '../lib/voice';
 import { buzz, click, fanfare } from '../lib/sfx';
@@ -11,6 +11,7 @@ interface Props {
   q: Question;
   players: string[];
   current: number;
+  dir: Dir;
   scores: number[];
   onResolve: (scores: number[]) => void;
 }
@@ -18,7 +19,7 @@ interface Props {
 /** Пауза после решения: даём прозвучать реакции и показать «+X баллов» на поле. */
 const RESOLVE_DELAY_MS = 1800;
 
-export default function QuestionModal({ q, players, current, scores, onResolve }: Props) {
+export default function QuestionModal({ q, players, current, dir, scores, onResolve }: Props) {
   const [picked, setPicked] = useState<string | null>(null);
   const [typed, setTyped] = useState('');
   const [revealed, setRevealed] = useState(false);
@@ -229,7 +230,7 @@ export default function QuestionModal({ q, players, current, scores, onResolve }
               >
                 {verdict ? `✅ Засчитано! +${q.cost} баллов` : '❌ Неверно: 0 баллов'}
                 <div className="mt-[0.6vh] text-[min(1.9vw,3vh)] font-body font-bold opacity-90">
-                  Ход переходит игроку {players[nextPlayerIndex(current, players.length)]}
+                  Ход переходит игроку {players[nextPlayerIndex(current, players.length, dir)]}
                 </div>
               </div>
             )}
