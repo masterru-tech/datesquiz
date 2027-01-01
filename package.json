@@ -6,7 +6,7 @@
   "description": "Своя игра о праздниках, истории, культуре и фактах России для компании из 5 человек",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "audio": "python3 scripts/generate_audio.py"
   },
