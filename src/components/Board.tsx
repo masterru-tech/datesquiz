@@ -70,7 +70,16 @@ export default function Board({ state, changes, onOpen, onFinish }: Props) {
                   done ? 'opacity-35 grayscale' : 'hover:scale-[1.03] hover:brightness-110 active:scale-95'
                 }`}
               >
-                <span>{cost}</span>
+                {q.event === 'trap' ? (
+                  <span className="flex h-full w-full flex-col items-center justify-center gap-[0.4vh] px-[0.4vw] leading-none">
+                    <span className="absolute left-[0.6vw] top-[0.4vh] text-[min(1.3vw,2.2vh)] opacity-80">{cost}</span>
+                    <span className="text-center font-display text-[min(1.55vw,2.7vh)] leading-[1.05] text-gold drop-shadow-[0_0_6px_rgba(244,195,91,0.7)]">
+                      НЕ ОТКРЫВАТЬ!
+                    </span>
+                  </span>
+                ) : (
+                  <span>{cost}</span>
+                )}
                 {done && (
                   <span className="absolute right-[0.6vw] top-[0.4vh] text-[min(2.2vw,3.6vh)] text-emerald-300">✓</span>
                 )}

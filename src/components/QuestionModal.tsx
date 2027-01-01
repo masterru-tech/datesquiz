@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import type { Question } from '../types';
-import { COLUMNS, addTo, illustrationUrl, nextPlayerIndex } from '../lib/content';
+import { COLUMNS, addTo, nextPlayerIndex } from '../lib/content';
 import { sayReaction, speakKey } from '../lib/voice';
 import { buzz, click, fanfare } from '../lib/sfx';
+import HybridArt from './HybridArt';
 import Host from './Host';
 import Motes from './Motes';
 
@@ -104,11 +105,7 @@ export default function QuestionModal({ q, players, current, scores, onResolve }
 
           <div className="flex min-w-0 flex-1 flex-col gap-[1.6vh] overflow-y-auto">
             {q.type === 'hybrid' && q.illustration && (
-              <img
-                src={illustrationUrl(q.illustration)}
-                alt=""
-                className="mx-auto h-[30vh] w-auto rounded-2xl shadow-2xl"
-              />
+              <HybridArt name={q.illustration} className="h-[30vh] w-full rounded-2xl bg-white/5 p-[0.5vh] shadow-2xl" />
             )}
 
             <p className="font-display text-[min(2.8vw,4.8vh)] leading-snug text-white drop-shadow">
