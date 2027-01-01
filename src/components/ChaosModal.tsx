@@ -23,6 +23,9 @@ interface Result {
 
 const CAT_LABELS = ['+500', '+200', '0', '−200 соседу'];
 
+/** «Мираж»: фейковое «+700 баллов!» держится 7 секунд до шутки ведущего. */
+const MIRAGE_HOLD_MS = 7000;
+
 const FIREWORKS = [
   { top: '18%', left: '22%', color: '#f4c35b' },
   { top: '14%', left: '70%', color: '#ff4d6d' },
@@ -58,6 +61,7 @@ export default function ChaosModal({ q, players, current, scores, onResolve }: P
   useEffect(() => {
     if (q.event !== 'mirage') return;
     firework();
+    // Салют с надписью «+700 баллов!» висит не меньше 7 секунд, затем шутка ведущего
     const t = window.setTimeout(() => {
       laugh();
       sayReaction('mirage');
@@ -67,7 +71,7 @@ export default function ChaosModal({ q, players, current, scores, onResolve }: P
         text: 'Ха-ха-ха! Зато честно заработано!',
         tone: 'neutral',
       });
-    }, 2000);
+    }, MIRAGE_HOLD_MS);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q.id]);
@@ -149,7 +153,7 @@ export default function ChaosModal({ q, players, current, scores, onResolve }: P
     show(
       {
         scores: swap(scores, current, target),
-        title: 'Вжух! Баллы поменялись',
+        title: 'Вжух! Очки поменялись местами',
         text: `${players[current]} ⇄ ${players[target]}`,
         tone: 'neutral',
       },
@@ -293,11 +297,17 @@ export default function ChaosModal({ q, players, current, scores, onResolve }: P
 
           <div className={`flex min-w-0 flex-1 flex-col justify-center gap-[2.4vh] ${shaking ? 'animate-shake' : ''}`}>
             <h2 className="font-display text-[min(4.2vw,7vh)] leading-tight text-gold drop-shadow">
-              {fakeMirage ? '+700!' : q.title}
+              {fakeMirage ? '+700 баллов!' : q.title}
             </h2>
             <p className="text-[min(2.4vw,4vh)] leading-snug text-white">
               {fakeMirage ? 'Салют, фанфары… Неужели целых семьсот баллов?!' : q.text}
             </p>
+
+            {fakeMirage && (
+              <div className="h-[1.8vh] w-full overflow-hidden rounded-full bg-white/15" aria-hidden>
+                <div className="h-full rounded-full bg-gold" style={{ animation: `fillBar ${MIRAGE_HOLD_MS / 1000}s linear forwards` }} />
+              </div>
+            )}
 
             <button type="button" className="btn-ghost self-start" onClick={() => speakKey(q.id, q.audio ?? q.text)}>
               🔊 Повторить

@@ -1,48 +1,30 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Медведрокодил">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Медвекодил">
   <defs>
-    <radialGradient id="bg" cx="50%" cy="40%" r="70%">
-      <stop offset="0%" stop-color="#e8ffd9"/>
-      <stop offset="100%" stop-color="#8fd694"/>
-    </radialGradient>
-    <linearGradient id="fur" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#a86d3f"/>
-      <stop offset="100%" stop-color="#7b4a26"/>
-    </linearGradient>
+    <radialGradient id="bg" cx="50%" cy="40%" r="70%"><stop offset="0%" stop-color="#e8ffd9"/><stop offset="100%" stop-color="#8fd694"/></radialGradient>
+    <linearGradient id="fur" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#a86d3f"/><stop offset="100%" stop-color="#7b4a26"/></linearGradient>
   </defs>
   <rect width="400" height="300" rx="24" fill="url(#bg)"/>
-  <circle cx="65" cy="60" r="30" fill="#fff" opacity=".4"/>
-  <circle cx="340" cy="230" r="45" fill="#fff" opacity=".3"/>
-  <!-- body -->
-  <ellipse cx="215" cy="215" rx="110" ry="70" fill="url(#fur)" stroke="#4d2d16" stroke-width="4"/>
-  <ellipse cx="215" cy="222" rx="62" ry="45" fill="#d6a575"/>
-  <!-- bear ears -->
-  <circle cx="118" cy="92" r="28" fill="#8c5630" stroke="#4d2d16" stroke-width="4"/>
-  <circle cx="118" cy="92" r="14" fill="#d6a575"/>
-  <circle cx="206" cy="86" r="28" fill="#8c5630" stroke="#4d2d16" stroke-width="4"/>
-  <circle cx="206" cy="86" r="14" fill="#d6a575"/>
-  <!-- bear head -->
-  <ellipse cx="160" cy="150" rx="78" ry="68" fill="url(#fur)" stroke="#4d2d16" stroke-width="4"/>
-  <!-- crocodile snout -->
-  <path d="M130 155 Q105 158 42 172 Q22 180 28 198 Q36 214 84 214 L160 206 Q178 190 160 168 Z" fill="#5bb35b" stroke="#2c6b32" stroke-width="4"/>
-  <path d="M40 195 Q90 205 158 198" stroke="#2c6b32" stroke-width="3" fill="none"/>
-  <g fill="#fff" stroke="#2c6b32" stroke-width="2">
-    <path d="M44 196 L52 210 L60 197 Z"/><path d="M66 199 L74 213 L82 200 Z"/>
-    <path d="M88 201 L96 214 L104 201 Z"/><path d="M110 202 L118 213 L126 201 Z"/>
-  </g>
-  <circle cx="52" cy="176" r="4" fill="#2c6b32"/>
-  <circle cx="78" cy="173" r="4" fill="#2c6b32"/>
-  <!-- eyes on top like a croc -->
-  <ellipse cx="128" cy="126" rx="16" ry="18" fill="#fff" stroke="#4d2d16" stroke-width="3"/>
-  <ellipse cx="182" cy="120" rx="16" ry="18" fill="#fff" stroke="#4d2d16" stroke-width="3"/>
-  <circle cx="132" cy="128" r="8" fill="#231b16"/>
-  <circle cx="186" cy="122" r="8" fill="#231b16"/>
-  <circle cx="134" cy="124" r="2.6" fill="#fff"/>
-  <circle cx="188" cy="118" r="2.6" fill="#fff"/>
-  <!-- bear nose -->
-  <ellipse cx="203" cy="162" rx="13" ry="10" fill="#3a2418"/>
-  <!-- paws -->
-  <ellipse cx="145" cy="270" rx="28" ry="16" fill="#8c5630" stroke="#4d2d16" stroke-width="4"/>
-  <ellipse cx="270" cy="270" rx="28" ry="16" fill="#8c5630" stroke="#4d2d16" stroke-width="4"/>
-  <!-- scales on back -->
-  <path d="M250 152 L266 135 L282 152 L298 137 L312 156" fill="none" stroke="#3d8e42" stroke-width="6" stroke-linejoin="round"/>
+  <!-- тело медведя -->
+  <ellipse cx="250" cy="236" rx="100" ry="54" fill="url(#fur)" stroke="#4d2d16" stroke-width="4"/>
+  <ellipse cx="250" cy="244" rx="56" ry="36" fill="#d6a575"/>
+  <!-- чешуя крокодила на спине -->
+  <path d="M196 200 L210 186 L224 200 L238 184 L252 198 L266 182 L280 198 L294 184 L308 200" fill="none" stroke="#3d8e42" stroke-width="7" stroke-linejoin="round"/>
+  <!-- медвежьи ушки -->
+  <circle cx="200" cy="80" r="26" fill="#8c5630" stroke="#4d2d16" stroke-width="4"/><circle cx="200" cy="80" r="12" fill="#d6a575"/>
+  <circle cx="290" cy="90" r="26" fill="#8c5630" stroke="#4d2d16" stroke-width="4"/><circle cx="290" cy="90" r="12" fill="#d6a575"/>
+  <!-- голова медведя -->
+  <ellipse cx="240" cy="140" rx="70" ry="62" fill="url(#fur)" stroke="#4d2d16" stroke-width="4"/>
+  <!-- длинная крокодилья морда -->
+  <path d="M190 146 Q150 140 110 150 Q58 162 30 178 Q20 192 36 200 Q70 212 120 206 L196 198 Q204 178 196 162 Z" fill="#5bb35b" stroke="#2c6b32" stroke-width="4" stroke-linejoin="round"/>
+  <!-- зубы крокодила -->
+  <g fill="#fff" stroke="#2c6b32" stroke-width="2"><path d="M60 170 L68 186 L76 170"/><path d="M92 164 L100 182 L108 164"/><path d="M124 162 L132 180 L140 162"/><path d="M56 192 L64 178 L72 192"/><path d="M92 198 L100 182 L108 198"/></g>
+  <!-- ноздря и глаз крокодила на морде -->
+  <circle cx="40" cy="168" r="4" fill="#2c6b32"/>
+  <!-- медвежий нос и глаза -->
+  <ellipse cx="200" cy="170" rx="13" ry="10" fill="#3a2418"/>
+  <ellipse cx="232" cy="124" rx="13" ry="15" fill="#fff" stroke="#4d2d16" stroke-width="3"/><ellipse cx="274" cy="124" rx="13" ry="15" fill="#fff" stroke="#4d2d16" stroke-width="3"/>
+  <circle cx="236" cy="126" r="6" fill="#231b16"/><circle cx="278" cy="126" r="6" fill="#231b16"/>
+  <!-- лапы -->
+  <ellipse cx="190" cy="282" rx="26" ry="14" fill="#8c5630" stroke="#4d2d16" stroke-width="4"/>
+  <ellipse cx="312" cy="282" rx="26" ry="14" fill="#8c5630" stroke="#4d2d16" stroke-width="4"/>
 </svg>
