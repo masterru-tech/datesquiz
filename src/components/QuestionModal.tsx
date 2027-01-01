@@ -3,8 +3,8 @@ import type { Question } from '../types';
 import { COLUMNS, addTo, illustrationUrl, matchesAccept, nextPlayerIndex } from '../lib/content';
 import { sayReaction, speakKey, stopVoice } from '../lib/voice';
 import { buzz, click, fanfare } from '../lib/sfx';
-import DedMoroz from './DedMoroz';
-import Snow from './Snow';
+import Host from './Host';
+import Motes from './Motes';
 
 interface Props {
   q: Question;
@@ -75,7 +75,7 @@ export default function QuestionModal({ q, players, current, scores, onResolve }
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#01080f]/80 p-[2vh] backdrop-blur-sm">
       <div className="frame-festive bg-festive relative flex h-[94vh] w-[min(96vw,176vh)] flex-col overflow-hidden rounded-[3vh] border-[0.5vh] border-gold">
-        <Snow local count={70} />
+        <Motes local count={50} />
 
         <div className="relative z-10 flex items-center justify-between px-[2.5vw] pt-[2vh]">
           <div className="font-display text-[min(2.2vw,3.6vh)] text-gold drop-shadow">
@@ -88,9 +88,12 @@ export default function QuestionModal({ q, players, current, scores, onResolve }
 
         <div className="relative z-10 flex min-h-0 flex-1 gap-[2vw] px-[2.5vw] pb-[2.5vh] pt-[1.5vh]">
           <div className="flex w-[28%] flex-col items-center justify-center gap-[1.5vh]">
-            <DedMoroz className="h-[46vh] w-full" />
-            <div className="rounded-xl bg-white/10 px-3 py-1 text-[min(1.8vw,3vh)]">
-              Отвечает: <b className="text-gold">{players[current]}</b>
+            <Host className="h-[46vh] w-full" />
+            <div className="text-center">
+              <div className="font-display text-[min(2vw,3.4vh)] text-gold">Ведущий</div>
+              <div className="rounded-xl bg-white/10 px-3 py-1 text-[min(1.8vw,3vh)]">
+                Отвечает: <b className="text-gold">{players[current]}</b>
+              </div>
             </div>
           </div>
 

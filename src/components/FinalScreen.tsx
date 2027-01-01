@@ -2,8 +2,7 @@ import { useEffect } from 'react';
 import { fanfare } from '../lib/sfx';
 import { sayReaction, stopVoice } from '../lib/voice';
 import Confetti from './Confetti';
-import DedMoroz from './DedMoroz';
-import Garland from './Garland';
+import Host from './Host';
 
 interface Props {
   players: string[];
@@ -32,8 +31,7 @@ export default function FinalScreen({ players, scores, onNewGame }: Props) {
   ];
 
   return (
-    <div className="bg-festive winter-pattern relative z-10 flex h-full w-full flex-col items-center gap-[2vh] overflow-hidden px-[2vw] py-[2vh]">
-      <Garland position="top" />
+    <div className="bg-festive ornament-bg relative z-10 flex h-full w-full flex-col items-center gap-[2vh] overflow-hidden px-[2vw] py-[2vh]">
       <Confetti />
 
       <h1 className="pt-[2vh] text-center font-display text-[min(3.6vw,6vh)] text-gold drop-shadow-lg">
@@ -42,7 +40,7 @@ export default function FinalScreen({ players, scores, onNewGame }: Props) {
 
       <div className="flex w-full flex-1 items-end justify-center gap-[2vw] min-h-0">
         <div className="hidden w-[20%] lg:block">
-          <DedMoroz className="h-[40vh] w-full" />
+          <Host className="h-[40vh] w-full" />
         </div>
 
         <div className="flex items-end gap-[1.2vw]">

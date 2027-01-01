@@ -2,9 +2,9 @@ import { REACTIONS, audioUrl } from './content';
 
 /**
  * Озвучка ведущего.
- * 1) Предзаписанный MP3 из public/audio (HTMLAudioElement, playbackRate 1.25).
+ * 1) Предзаписанный MP3 из public/audio (HTMLAudioElement, playbackRate 1.0).
  * 2) Если файл не загрузился — window.speechSynthesis с лучшим русским голосом,
- *    pitch 0.58, rate 1.22.
+ *    pitch 1.0, rate 1.0 (обычная скорость, без искажения тона).
  */
 
 type Listener = (speaking: boolean) => void;
@@ -40,7 +40,7 @@ function pickRussianVoice(): SpeechSynthesisVoice | undefined {
   const voices = window.speechSynthesis
     .getVoices()
     .filter((v) => v.lang.toLowerCase().startsWith('ru'));
-  const preferred = [/Dmitry|Дмитр/i, /Natural/i, /Google русский/i];
+  const preferred = [/Svetlana|Irina|Светлан|Ирин/i, /Natural/i, /Google русский/i];
   for (const rx of preferred) {
     const found = voices.find((v) => rx.test(v.name));
     if (found) return found;
@@ -57,8 +57,8 @@ export function speakFallback(text: string): void {
   utter.lang = 'ru-RU';
   const voice = pickRussianVoice();
   if (voice) utter.voice = voice;
-  utter.pitch = 0.58;
-  utter.rate = 1.22;
+  utter.pitch = 1;
+  utter.rate = 1;
   utter.volume = 1;
   utter.onstart = () => emit(true);
   utter.onend = () => emit(false);
@@ -71,7 +71,7 @@ export function speakKey(key: string, fallbackText: string): void {
   stopVoice();
   const el = new Audio(audioUrl(key));
   el.preload = 'auto';
-  el.playbackRate = 1.25;
+  el.playbackRate = 1;
   current = el;
   let fellBack = false;
   const fallback = () => {

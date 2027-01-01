@@ -4,7 +4,7 @@ interface Props {
   duration?: number;
 }
 
-const COLORS = ['#f4c35b', '#ff4d6d', '#4dd2ff', '#7cfc98', '#c77dff', '#ffffff'];
+const COLORS = ['#f4c35b', '#ffe08a', '#1f9e80', '#7a2a3a', '#d8c59c', '#ffffff'];
 
 /** Конфетти на canvas; проигрывается заданное время. */
 export default function Confetti({ duration = 8000 }: Props) {
