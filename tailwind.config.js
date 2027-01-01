@@ -12,12 +12,9 @@ export default {
         emerald: '#0d4f45',
         gold: '#f4c35b',
         frost: '#e8f5ff',
+        burgundy: '#4a0d18',
       },
       keyframes: {
-        twinkle: {
-          '0%, 100%': { opacity: '0.45', transform: 'scale(0.9)' },
-          '50%': { opacity: '1', transform: 'scale(1.15)' },
-        },
         floatUp: {
           '0%': { opacity: '0', transform: 'translateY(18px) scale(0.85)' },
           '18%': { opacity: '1', transform: 'translateY(0) scale(1.06)' },
@@ -57,7 +54,6 @@ export default {
         },
       },
       animation: {
-        twinkle: 'twinkle 2.2s ease-in-out infinite',
         floatUp: 'floatUp 1.6s ease-out forwards',
         popIn: 'popIn 0.3s ease-out both',
         shake: 'shake 0.5s ease-in-out',

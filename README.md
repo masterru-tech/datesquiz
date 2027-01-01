@@ -8,7 +8,7 @@
 ## Стек
 - React 18 + TypeScript + Vite
 - Tailwind CSS (шрифты Russo One / Montserrat из локальных пакетов @fontsource)
-- Все картинки — локальные SVG (`public/assets/hybrids/`, `src/assets/ded-moroz.svg`)
+- Все картинки — локальные SVG (`public/assets/hybrids/`, `src/assets/host.svg`)
 - Озвучка — предзаписанные MP3 в `public/audio/`, звуковые эффекты — Web Audio API
 
 ## Запуск
@@ -22,24 +22,25 @@ npm run preview    # просмотр сборки
 Сборка статическая, `base: '/datesquiz/'`. Деплой на GitHub Pages выполняет
 `.github/workflows/deploy.yml` при пуше в `main`.
 
-## Озвучка Деда Мороза
+## Озвучка ведущего
 Все реплики (вопросы, варианты, фразы-реакции) лежат в `public/audio/*.mp3`.
+Голос — спокойный естественный диктор, обычная скорость, без эха и баса.
 Генерация:
 ```bash
 pip install edge-tts imageio-ffmpeg piper-tts
 python3 scripts/generate_audio.py            # все файлы, существующие пропускаются
 python3 scripts/generate_audio.py --force    # пересоздать всё
 ```
-- Основной движок — `edge-tts`, голос `ru-RU-DmitryNeural`.
+- Основной движок — `edge-tts`, голос `ru-RU-SvetlanaNeural` (rate +0%, pitch +0Hz).
 - Если сервис Microsoft недоступен, скрипт автоматически использует локальный
-  голос Piper `ru_RU-dmitri-medium` (модель скачивается в `DATESQUIZ_CACHE`,
+  голос Piper `ru_RU-irina-medium` (модель скачивается в `DATESQUIZ_CACHE`,
   по умолчанию `/tmp/datesquiz-tts`; можно задать `PIPER_MODEL` / `PIPER_CONFIG`).
-- FFmpeg: понижение тона (rubberband, pitch 0.87), `bass=g=5`,
-  `aecho=0.8:0.88:60:0.4`, `atempo=1.25`, `loudnorm`.
+- FFmpeg: только выравнивание громкости (`loudnorm`). Тон не меняется, эха и баса нет,
+  темп не ускоряется.
 
-В браузере озвучка играет через `HTMLAudioElement` (`playbackRate = 1.25`). Если файл
+В браузере озвучка играет через `HTMLAudioElement` (`playbackRate = 1.0`). Если файл
 не загрузился — используется `speechSynthesis` с лучшим русским голосом
-(`Microsoft Dmitry Online (Natural)` / `Google русский`, pitch 0.58, rate 1.22).
+(`Microsoft Svetlana / Irina Online (Natural)` / `Google русский`, pitch 1.0, rate 1.0).
 Кнопка «🔊 Повторить вопрос» проигрывает реплику заново.
 
 ## Правила
@@ -49,7 +50,7 @@ python3 scripts/generate_audio.py --force    # пересоздать всё
 - `input` — авто-проверка без учёта регистра, пробелов и ё/е; кнопки «Засчитать» / «Неверно».
 - `bonus` — открытое задание с таймером; «Выполнено» / «Не выполнено».
 - Колонка «Колесо хаоса» — события без проверки знаний (ловушка, красный/синий,
-  обмены баллами, рулетка, «Ведущий перепутал», «Снежный мираж»).
+  обмены баллами, рулетка, «Ведущий перепутал», «Мираж»).
 - Колонка «Смешные гибриды» — угадай название выдуманного гибрида, затем проверка ведущим.
 - Состояние хранится в памяти и дублируется в `localStorage` (ключ `datesquiz:game:v1`);
   прерванную игру можно продолжить с стартового экрана.
@@ -59,7 +60,7 @@ python3 scripts/generate_audio.py --force    # пересоздать всё
 src/
   data/questions.json   весь контент: колонки, вопросы, реплики ведущего
   lib/                  состояние игры, проверка ответов, озвучка, звуковые эффекты
-  components/           старт, поле, панель игроков, окна вопроса/хаоса, итоги, Дед Мороз
+  components/           старт, поле, панель игроков, окна вопроса/хаоса, итоги, ведущий (Host)
 public/audio/           готовые MP3 реплик
 public/assets/hybrids/  SVG-иллюстрации гибридов
 scripts/generate_audio.py

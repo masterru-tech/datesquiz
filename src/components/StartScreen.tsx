@@ -2,8 +2,7 @@ import { useEffect, useState } from 'react';
 import type { GameState } from '../types';
 import { DEFAULT_NAMES } from '../lib/content';
 import { sayReaction, stopVoice } from '../lib/voice';
-import DedMoroz from './DedMoroz';
-import Garland from './Garland';
+import Host from './Host';
 
 interface Props {
   saved: GameState | null;
@@ -24,13 +23,10 @@ export default function StartScreen({ saved, onStart, onContinue }: Props) {
   };
 
   return (
-    <div className="bg-festive winter-pattern relative z-10 flex h-full w-full items-center justify-center overflow-hidden px-[3vw]">
-      <Garland position="top" />
-      <Garland position="bottom" />
-
+    <div className="bg-festive ornament-bg relative z-10 flex h-full w-full items-center justify-center overflow-hidden px-[3vw]">
       <div className="flex w-full max-w-[min(94vw,150vh)] items-center gap-[3vw]">
         <div className="hidden w-[28%] md:block">
-          <DedMoroz className="h-[62vh] w-full" />
+          <Host className="h-[62vh] w-full" />
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col items-center gap-[3vh] rounded-[3vh] border-[0.4vh] border-gold/70 bg-black/25 p-[4vh_3vw] shadow-[0_0_60px_rgba(244,195,91,0.35)] backdrop-blur-sm">
@@ -71,7 +67,7 @@ export default function StartScreen({ saved, onStart, onContinue }: Props) {
           )}
 
           <p className="text-center text-[min(1.3vw,2.2vh)] text-white/60">
-            Чтобы звук работал, нажмите «Начать игру». Озвучку ведёт Дед Мороз 🎅
+            Чтобы звук работал, нажмите «Начать игру». Озвучку ведёт ведущий 🎙
           </p>
         </div>
       </div>

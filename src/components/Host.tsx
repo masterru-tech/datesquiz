@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
-import dedSvg from '../assets/ded-moroz.svg?raw';
+import hostSvg from '../assets/host.svg?raw';
 import { onSpeaking } from '../lib/voice';
 
 interface Props {
   className?: string;
 }
 
-/** SVG-ведущий: рот и борода «оживают», пока звучит озвучка. */
-export default function DedMoroz({ className = '' }: Props) {
+/** Ведущий-сказитель (SVG): книга, голова и свет «оживают», пока звучит озвучка. */
+export default function Host({ className = '' }: Props) {
   const [talking, setTalking] = useState(false);
 
   useEffect(() => onSpeaking(setTalking), []);
@@ -15,9 +15,9 @@ export default function DedMoroz({ className = '' }: Props) {
   return (
     <div
       role="img"
-      aria-label="Дед Мороз-ведущий"
+      aria-label="Ведущий"
       className={`${talking ? 'talking' : ''} ${className} [&>svg]:h-full [&>svg]:w-auto`}
-      dangerouslySetInnerHTML={{ __html: dedSvg }}
+      dangerouslySetInnerHTML={{ __html: hostSvg }}
     />
   );
 }

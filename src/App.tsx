@@ -6,7 +6,7 @@ import Board from './components/Board';
 import ChaosModal from './components/ChaosModal';
 import FinalScreen from './components/FinalScreen';
 import QuestionModal from './components/QuestionModal';
-import Snow from './components/Snow';
+import Motes from './components/Motes';
 import StartScreen from './components/StartScreen';
 
 export default function App() {
@@ -46,7 +46,7 @@ export default function App() {
 
   return (
     <div className="relative h-full w-full overflow-hidden">
-      <Snow />
+      <Motes />
 
       {screen === 'start' && (
         <StartScreen

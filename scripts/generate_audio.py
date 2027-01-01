@@ -1,17 +1,13 @@
 #!/usr/bin/env python3
-"""Генерация предзаписанных реплик ведущего (Деда Мороза) в public/audio/.
+"""Генерация озвучки ведущего в public/audio/.
 
-Основной движок — edge-tts с голосом ru-RU-DmitryNeural. Если сервис
-Microsoft недоступен (например, при сборке без внешнего доступа), скрипт
-автоматически переключается на локальный голос Piper ru_RU-dmitri-medium
-(той же мужской русский голос), чтобы набор MP3 всегда можно было собрать.
+Спокойный естественный голос диктора, обычная скорость речи:
+  * основной движок — edge-tts, голос ru-RU-SvetlanaNeural (rate +0%, pitch +0Hz);
+  * если сервис Microsoft недоступен — локальный Piper, голос ru_RU-irina-medium
+    (тот же тип диктора, без внешнего доступа).
 
-После синтеза каждый файл обрабатывается FFmpeg:
-  rubberband=pitch=0.87  — понижение тона примерно на 12–15 Гц (бас Деда Мороза)
-  bass=g=5               — лёгкий бас
-  aecho=0.8:0.88:60:0.4  — мягкое эхо зимнего зала
-  atempo=1.25            — бодрый темп
-  + loudnorm для ровной громкости всех реплик
+Постобработка FFmpeg только выравнивает громкость (loudnorm). Тон не меняется,
+эха и баса нет, темп не ускоряется: воспроизведение идёт с playbackRate = 1.0.
 """
 
 from __future__ import annotations
@@ -34,18 +30,16 @@ DATA_FILE = ROOT / "src" / "data" / "questions.json"
 AUDIO_DIR = ROOT / "public" / "audio"
 CACHE_DIR = Path(os.environ.get("DATESQUIZ_CACHE", "/tmp/datesquiz-tts"))
 
-EDGE_VOICE = "ru-RU-DmitryNeural"
-PLAYBACK_RATE = 1.25
-
-# Исходники локального голоса Piper (загружаются только если недоступен edge-tts).
-PIPER_MODEL_SHA = "850fd015f0c142cff0e0e5db191ef0aa88f6fb3e"
-PIPER_MODEL_REPO = "Fahrenheight352/losyash"
-PIPER_MODEL_URL = (
-    "https://api.github.com/repos/Fahrenheight352/losyash/git/blobs/" + PIPER_MODEL_SHA
+EDGE_VOICE = "ru-RU-SvetlanaNeural"
+PIPER_MODEL_NAME = "ru_RU-irina-medium"
+# Файлы модели (GitHub API blob и конфиг); используются только если нет локальной копии.
+PIPER_MODEL_BLOB = (
+    "https://api.github.com/repos/fetgrigory/Voice_Assistant/git/blobs/"
+    "bff2b025e7e5b36a610fe54eeb0aac0e28bf71a0"
 )
 PIPER_CONFIG_URL = (
     "https://api.github.com/repos/smseagle/piper-voices/contents/"
-    "ru/ru_RU/dmitri/medium/ru_RU-dmitri-medium.onnx.json"
+    "ru/ru_RU/irina/medium/ru_RU-irina-medium.onnx.json"
 )
 
 
@@ -63,27 +57,25 @@ def get_ffmpeg() -> str:
         ) from exc
 
 
+def _api_json(url: str) -> dict:
+    req = urllib.request.Request(
+        url, headers={"Accept": "application/vnd.github+json", "User-Agent": "datesquiz"}
+    )
+    with urllib.request.urlopen(req, timeout=180) as resp:
+        return json.load(resp)
+
+
 def get_piper_model() -> tuple[Path, Path]:
-    model = Path(os.environ.get("PIPER_MODEL", CACHE_DIR / "ru_RU-dmitri-medium.onnx"))
-    config = Path(os.environ.get("PIPER_CONFIG", CACHE_DIR / "ru_RU-dmitri-medium.onnx.json"))
+    model = Path(os.environ.get("PIPER_MODEL", CACHE_DIR / f"{PIPER_MODEL_NAME}.onnx"))
+    config = Path(os.environ.get("PIPER_CONFIG", CACHE_DIR / f"{PIPER_MODEL_NAME}.onnx.json"))
     if model.exists() and model.stat().st_size > 1_000_000 and config.exists():
         return model, config
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
     if not model.exists() or model.stat().st_size <= 1_000_000:
-        print("  Загружаю локальную модель Piper ru_RU-dmitri-medium (63 МБ)…", flush=True)
-        CACHE_DIR.mkdir(parents=True, exist_ok=True)
-        req = urllib.request.Request(
-            PIPER_MODEL_URL, headers={"Accept": "application/vnd.github+json", "User-Agent": "datesquiz"}
-        )
-        with urllib.request.urlopen(req, timeout=180) as resp:
-            blob = json.load(resp)
-        model.write_bytes(base64.b64decode(blob["content"]))
+        print(f"  Загружаю локальную модель Piper {PIPER_MODEL_NAME} (63 МБ)…", flush=True)
+        model.write_bytes(base64.b64decode(_api_json(PIPER_MODEL_BLOB)["content"]))
     if not config.exists():
-        req = urllib.request.Request(
-            PIPER_CONFIG_URL, headers={"Accept": "application/vnd.github+json", "User-Agent": "datesquiz"}
-        )
-        with urllib.request.urlopen(req, timeout=60) as resp:
-            meta = json.load(resp)
-        config.write_bytes(base64.b64decode(meta["content"]))
+        config.write_bytes(base64.b64decode(_api_json(PIPER_CONFIG_URL)["content"]))
     return model, config
 
 
@@ -91,7 +83,7 @@ def edge_synthesize(text: str, out_file: Path) -> None:
     import edge_tts
 
     async def run() -> None:
-        communicate = edge_tts.Communicate(text, EDGE_VOICE, rate="+8%", pitch="-8Hz")
+        communicate = edge_tts.Communicate(text, EDGE_VOICE, rate="+0%", pitch="+0Hz")
         await communicate.save(str(out_file))
 
     asyncio.run(run())
@@ -104,7 +96,7 @@ def piper_synthesize(text: str, out_file: Path) -> None:
         "piper",
         "--model", str(model),
         "--config", str(config),
-        "--length_scale", "0.95",
+        "--length_scale", "1.0",
         "--output_file", str(wav_file),
     ]
     subprocess.run(cmd, input=text.encode("utf-8"), check=True, capture_output=True)
@@ -113,19 +105,12 @@ def piper_synthesize(text: str, out_file: Path) -> None:
 
 
 def process_audio(raw: Path, target: Path) -> None:
-    """Театральная обработка: низкий бас, мягкое эхо, бодрый темп."""
+    """Только выравнивание громкости; тон, эхо, бас и темп не меняются."""
     ffmpeg = get_ffmpeg()
-    filters = (
-        "rubberband=pitch=0.87,"
-        "bass=g=5,"
-        "aecho=0.8:0.88:60:0.4,"
-        f"atempo={PLAYBACK_RATE},"
-        "loudnorm=I=-16:TP=-1.5:LRA=11"
-    )
     cmd = [
         ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
         "-i", str(raw),
-        "-af", filters,
+        "-af", "loudnorm=I=-16:TP=-1.5:LRA=11",
         "-ac", "1", "-ar", "22050",
         "-codec:a", "libmp3lame", "-b:a", "96k",
         str(target),
@@ -155,15 +140,20 @@ def detect_engine(preferred: str) -> str:
     if preferred != "auto":
         return preferred
     try:
-        import edge_tts  # noqa: F401
+        import edge_tts
     except ImportError:
         return "piper"
-    # Быстрая проверка доступности голосового сервиса Microsoft.
+
+    async def probe() -> None:
+        async for chunk in edge_tts.Communicate("Проверка", EDGE_VOICE).stream():
+            if chunk["type"] == "audio":
+                return
+
     try:
-        asyncio.run(edge_tts.Communicate("Проверка", EDGE_VOICE).stream().__anext__())
+        asyncio.run(asyncio.wait_for(probe(), timeout=20))
         return "edge"
     except Exception:
-        print("edge-tts недоступен в этой сети → использую локальный Piper Dmitry.", flush=True)
+        print("edge-tts недоступен в этой сети → использую локальный голос Piper (Irina).", flush=True)
         return "piper"
 
 
@@ -186,6 +176,8 @@ def main() -> None:
 
     engine = detect_engine(args.engine)
     print(f"Движок: {engine}. Файлов к генерации: {len(todo)} из {len(lines)}", flush=True)
+    if engine == "piper":
+        get_piper_model()  # скачать модель один раз до параллельного запуска
 
     def build(item: tuple[str, str]) -> str:
         key, text = item

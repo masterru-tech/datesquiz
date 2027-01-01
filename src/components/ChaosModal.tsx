@@ -3,8 +3,8 @@ import type { Question } from '../types';
 import { addTo, nextPlayerIndex, swap } from '../lib/content';
 import { sayReaction, speakKey, stopVoice } from '../lib/voice';
 import { buzz, click, firework, fanfare, laugh, whoosh } from '../lib/sfx';
-import DedMoroz from './DedMoroz';
-import Snow from './Snow';
+import Host from './Host';
+import Motes from './Motes';
 
 interface Props {
   q: Question;
@@ -54,7 +54,7 @@ export default function ChaosModal({ q, players, current, scores, onResolve }: P
     return () => stopVoice();
   }, [q.id, q.audio, q.text]);
 
-  // «Ведущий перепутал» / «Снежный мираж»: эффекты при появлении
+  // «Ведущий перепутал» / «Мираж»: эффекты при появлении
   useEffect(() => {
     if (q.event !== 'mirage') return;
     firework();
@@ -101,7 +101,7 @@ export default function ChaosModal({ q, players, current, scores, onResolve }: P
       case 1:
         return { scores: addTo(scores, current, 200), title: '+200 баллов', text: 'Неплохой подарок из мешка.', tone: 'good' };
       case 2:
-        return { scores, title: '0 баллов', text: 'В мешке оказался пустой снежок… Кот сбежал.', tone: 'neutral' };
+        return { scores, title: '0 баллов', text: 'В мешке оказалась пустота… Кот сбежал.', tone: 'neutral' };
       default:
         return {
           scores: addTo(addTo(scores, current, -200), rightIdx, 200),
@@ -126,7 +126,7 @@ export default function ChaosModal({ q, players, current, scores, onResolve }: P
       {
         scores: addTo(scores, current, -500),
         title: 'Ну я же предупреждал!',
-        text: '-500 баллов. Дед Мороз качает головой…',
+        text: '-500 баллов. Ведущий качает головой…',
         tone: 'bad',
       },
       'trap',
@@ -137,7 +137,7 @@ export default function ChaosModal({ q, players, current, scores, onResolve }: P
     show(
       red
         ? { scores: addTo(scores, current, 300), title: 'Красный! +300', text: 'Пламя удачи согрело ваш счёт!', tone: 'good' }
-        : { scores: addTo(scores, current, -300), title: 'Синий! −300', text: 'Морозная неудача… держитесь!', tone: 'bad' },
+        : { scores: addTo(scores, current, -300), title: 'Синий! −300', text: 'Неудача… держитесь!', tone: 'bad' },
       red ? 'red' : 'blue',
     );
   };
@@ -252,8 +252,8 @@ export default function ChaosModal({ q, players, current, scores, onResolve }: P
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#01080f]/80 p-[2vh] backdrop-blur-sm">
-      <div className="frame-festive bg-festive relative flex h-[94vh] w-[min(96vw,176vh)] flex-col overflow-hidden rounded-[3vh] border-[0.5vh] border-rose-300">
-        <Snow local count={60} />
+      <div className="frame-festive bg-festive relative flex h-[94vh] w-[min(96vw,176vh)] flex-col overflow-hidden rounded-[3vh] border-[0.5vh] border-gold">
+        <Motes local count={40} />
 
         {fakeMirage && (
           <>
@@ -277,17 +277,17 @@ export default function ChaosModal({ q, players, current, scores, onResolve }: P
         )}
 
         <div className="relative z-10 flex items-center justify-between px-[2.5vw] pt-[2vh]">
-          <div className="font-display text-[min(2.2vw,3.6vh)] text-rose-200">Колесо хаоса · без вопроса</div>
-          <div className="rounded-2xl bg-rose-300 px-[1.6vw] py-[0.6vh] font-display text-[min(2.8vw,4.6vh)] text-navy shadow-lg">
+          <div className="font-display text-[min(2.2vw,3.6vh)] text-gold">Колесо хаоса · без вопроса</div>
+          <div className="rounded-2xl bg-gold px-[1.6vw] py-[0.6vh] font-display text-[min(2.8vw,4.6vh)] text-navy shadow-lg">
             {q.cost}
           </div>
         </div>
 
         <div className="relative z-10 flex min-h-0 flex-1 gap-[2vw] px-[2.5vw] pb-[2.5vh] pt-[1.5vh]">
           <div className="flex w-[28%] flex-col items-center justify-center gap-[1.5vh]">
-            <DedMoroz className="h-[46vh] w-full" />
+            <Host className="h-[46vh] w-full" />
             <div className="rounded-xl bg-white/10 px-3 py-1 text-[min(1.8vw,3vh)]">
-              Ходит: <b className="text-gold">{players[current]}</b>
+              Ведущий · ходит: <b className="text-gold">{players[current]}</b>
             </div>
           </div>
 

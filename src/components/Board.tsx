@@ -1,6 +1,5 @@
 import type { Change, GameState, Question } from '../types';
 import { COLUMNS, COSTS, questionAt } from '../lib/content';
-import Garland from './Garland';
 import PlayerBar from './PlayerBar';
 
 interface Props {
@@ -11,7 +10,7 @@ interface Props {
 }
 
 function cellTone(col: number): string {
-  if (col === 7) return 'from-[#d7303f] to-[#6a0f1c] border-rose-300/70';
+  if (col === 7) return 'from-[#8a1c2e] to-[#4a0d18] border-gold/60';
   if (col === 8) return 'from-[#12a88f] to-[#063f3a] border-emerald-200/70';
   return 'from-[#2363c4] to-[#0a2f6e] border-gold/70';
 }
@@ -21,9 +20,7 @@ export default function Board({ state, changes, onOpen, onFinish }: Props) {
   const remaining = state.played.length;
 
   return (
-    <div className="bg-festive winter-pattern relative z-10 flex h-full w-full flex-col gap-[1vh] px-[1.2vw] py-[1.2vh]">
-      <Garland position="top" />
-
+    <div className="bg-festive ornament-bg relative z-10 flex h-full w-full flex-col gap-[1vh] px-[1.2vw] py-[1.2vh]">
       <header className="flex items-center justify-between pt-[1.6vh]">
         <div>
           <h1 className="font-display text-[min(2.6vw,4.6vh)] text-gold drop-shadow">Своя игра · Россия праздничная</h1>
