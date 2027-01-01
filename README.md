@@ -24,23 +24,23 @@ npm run preview    # просмотр сборки
 
 ## Озвучка ведущего
 Все реплики (вопросы, варианты, фразы-реакции) лежат в `public/audio/*.mp3`.
-Голос — спокойный естественный диктор, обычная скорость, без эха и баса.
+Голос — мужской богатырский сказитель, обычная скорость, без эха.
 Генерация:
 ```bash
 pip install edge-tts imageio-ffmpeg piper-tts
 python3 scripts/generate_audio.py            # все файлы, существующие пропускаются
 python3 scripts/generate_audio.py --force    # пересоздать всё
 ```
-- Основной движок — `edge-tts`, голос `ru-RU-SvetlanaNeural` (rate +0%, pitch +0Hz).
+- Основной движок — `edge-tts`, голос `ru-RU-DmitryNeural` (мужской, rate +0%, pitch +0Hz).
 - Если сервис Microsoft недоступен, скрипт автоматически использует локальный
-  голос Piper `ru_RU-irina-medium` (модель скачивается в `DATESQUIZ_CACHE`,
+  голос Piper `ru_RU-dmitri-medium` (модель скачивается в `DATESQUIZ_CACHE`,
   по умолчанию `/tmp/datesquiz-tts`; можно задать `PIPER_MODEL` / `PIPER_CONFIG`).
-- FFmpeg: только выравнивание громкости (`loudnorm`). Тон не меняется, эха и баса нет,
-  темп не ускоряется.
+- FFmpeg: `rubberband=pitch=0.95` (тон ниже примерно на 6–7 Гц, темп не меняется),
+  `bass=g=4`, `loudnorm`. Эха нет, речь не ускоряется.
 
 В браузере озвучка играет через `HTMLAudioElement` (`playbackRate = 1.0`). Если файл
 не загрузился — используется `speechSynthesis` с лучшим русским голосом
-(`Microsoft Svetlana / Irina Online (Natural)` / `Google русский`, pitch 1.0, rate 1.0).
+(мужской: Dmitry / Pavel / Yuri / Artem; женские голоса исключены; pitch 0.8, rate 1.0). Если мужского голоса нет, звучат только MP3.
 Кнопка «🔊 Повторить вопрос» проигрывает реплику заново.
 
 ## Правила

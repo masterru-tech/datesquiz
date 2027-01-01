@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Генерация озвучки ведущего в public/audio/.
 
-Спокойный естественный голос диктора, обычная скорость речи:
-  * основной движок — edge-tts, голос ru-RU-SvetlanaNeural (rate +0%, pitch +0Hz);
-  * если сервис Microsoft недоступен — локальный Piper, голос ru_RU-irina-medium
-    (тот же тип диктора, без внешнего доступа).
+Мужской богатырский голос-сказитель, обычная скорость речи:
+  * основной движок — edge-tts, голос ru-RU-DmitryNeural (rate +0%, pitch +0Hz);
+  * если сервис Microsoft недоступен — локальный Piper, голос ru_RU-dmitri-medium
+    (мужской голос, без внешнего доступа).
 
-Постобработка FFmpeg только выравнивает громкость (loudnorm). Тон не меняется,
-эха и баса нет, темп не ускоряется: воспроизведение идёт с playbackRate = 1.0.
+Постобработка FFmpeg: понижение тона примерно на 6–7 Гц (rubberband pitch 0.95,
+темп не меняется), лёгкий бас bass=g=4, выравнивание громкости loudnorm.
+Эха нет, речь не ускоряется: воспроизведение идёт с playbackRate = 1.0.
 """
 
 from __future__ import annotations
@@ -30,16 +31,16 @@ DATA_FILE = ROOT / "src" / "data" / "questions.json"
 AUDIO_DIR = ROOT / "public" / "audio"
 CACHE_DIR = Path(os.environ.get("DATESQUIZ_CACHE", "/tmp/datesquiz-tts"))
 
-EDGE_VOICE = "ru-RU-SvetlanaNeural"
-PIPER_MODEL_NAME = "ru_RU-irina-medium"
+EDGE_VOICE = "ru-RU-DmitryNeural"
+PIPER_MODEL_NAME = "ru_RU-dmitri-medium"
 # Файлы модели (GitHub API blob и конфиг); используются только если нет локальной копии.
 PIPER_MODEL_BLOB = (
-    "https://api.github.com/repos/fetgrigory/Voice_Assistant/git/blobs/"
-    "bff2b025e7e5b36a610fe54eeb0aac0e28bf71a0"
+    "https://api.github.com/repos/Fahrenheight352/losyash/git/blobs/"
+    "850fd015f0c142cff0e0e5db191ef0aa88f6fb3e"
 )
 PIPER_CONFIG_URL = (
     "https://api.github.com/repos/smseagle/piper-voices/contents/"
-    "ru/ru_RU/irina/medium/ru_RU-irina-medium.onnx.json"
+    "ru/ru_RU/dmitri/medium/ru_RU-dmitri-medium.onnx.json"
 )
 
 
@@ -105,12 +106,12 @@ def piper_synthesize(text: str, out_file: Path) -> None:
 
 
 def process_audio(raw: Path, target: Path) -> None:
-    """Только выравнивание громкости; тон, эхо, бас и темп не меняются."""
+    """Богатырский тембр: тон ниже на ~6–7 Гц, лёгкий бас, без эха, темп 1.0."""
     ffmpeg = get_ffmpeg()
     cmd = [
         ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
         "-i", str(raw),
-        "-af", "loudnorm=I=-16:TP=-1.5:LRA=11",
+        "-af", "rubberband=pitch=0.95,bass=g=4,loudnorm=I=-16:TP=-1.5:LRA=11",
         "-ac", "1", "-ar", "22050",
         "-codec:a", "libmp3lame", "-b:a", "96k",
         str(target),
@@ -153,7 +154,7 @@ def detect_engine(preferred: str) -> str:
         asyncio.run(asyncio.wait_for(probe(), timeout=20))
         return "edge"
     except Exception:
-        print("edge-tts недоступен в этой сети → использую локальный голос Piper (Irina).", flush=True)
+        print("edge-tts недоступен в этой сети → использую локальный мужской голос Piper (Dmitri).", flush=True)
         return "piper"
 
 
