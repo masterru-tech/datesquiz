@@ -45,6 +45,7 @@ export default function ChaosModal({ q, players, current, scores, onResolve }: P
     if (leaderIdx < 0 || scores[i] > scores[leaderIdx]) leaderIdx = i;
   }
   const leaderAhead = leaderIdx >= 0 && scores[leaderIdx] > scores[current];
+  const solo = n < 2;
 
   const [result, setResult] = useState<Result | null>(null);
   const [shaking, setShaking] = useState(false);
@@ -109,6 +110,8 @@ export default function ChaosModal({ q, players, current, scores, onResolve }: P
       case 2:
         return { scores, title: '0 баллов', text: 'В мешке оказалась пустота… Кот сбежал.', tone: 'neutral' };
       default:
+        // Один игрок: соседей нет, баллы не уходят никому
+        if (solo) return { scores, title: 'Соседей нет', text: 'Ходит один игрок — баллы остаются у вас.', tone: 'neutral' };
         return {
           scores: addTo(addTo(scores, current, -200), rightIdx, 200),
           title: 'Отдаём 200 соседу справа',
@@ -199,6 +202,18 @@ export default function ChaosModal({ q, players, current, scores, onResolve }: P
 
   const renderControls = () => {
     if (result) return null;
+    // Соседей нет (остался один игрок): обмены пропускаются без изменения баллов
+    if (solo && (q.event === 'snowSwap' || q.event === 'leftSwap')) {
+      return (
+        <button
+          type="button"
+          className="btn-gold"
+          onClick={() => show({ scores, title: 'Соседей нет', text: 'Ходит один игрок — баллы остаются у вас.', tone: 'neutral' })}
+        >
+          ➜ Продолжить
+        </button>
+      );
+    }
     switch (q.event) {
       case 'trap':
         return (
@@ -254,7 +269,7 @@ export default function ChaosModal({ q, players, current, scores, onResolve }: P
     }
   };
 
-  const nextName = players[nextPlayerIndex(current)];
+  const nextName = players[nextPlayerIndex(current, n)];
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#01080f]/80 p-[2vh] backdrop-blur-sm">

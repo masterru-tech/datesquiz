@@ -229,7 +229,7 @@ export default function QuestionModal({ q, players, current, scores, onResolve }
               >
                 {verdict ? `✅ Засчитано! +${q.cost} баллов` : '❌ Неверно: 0 баллов'}
                 <div className="mt-[0.6vh] text-[min(1.9vw,3vh)] font-body font-bold opacity-90">
-                  Ход переходит игроку {players[nextPlayerIndex(current)]}
+                  Ход переходит игроку {players[nextPlayerIndex(current, players.length)]}
                 </div>
               </div>
             )}

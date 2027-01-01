@@ -1,14 +1,16 @@
 import type { GameState } from '../types';
-import { PLAYERS_COUNT, TOTAL_CELLS, nextPlayerIndex } from './content';
+import { MAX_PLAYERS, TOTAL_CELLS, nextPlayerIndex } from './content';
 
-// v2: игроков стало 6. Старое сохранение с 5 игроками не загружается.
-const STORAGE_KEY = 'datesquiz:game:v2';
-const OLD_STORAGE_KEYS = ['datesquiz:game:v1'];
+// v3: игроки можно исключать, поэтому состояние хранит переменный состав.
+// Сохранения прежних версий (v1 — 5 игроков, v2 — фиксированные 6) удаляются.
+const STORAGE_KEY = 'datesquiz:game:v3';
+const OLD_STORAGE_KEYS = ['datesquiz:game:v1', 'datesquiz:game:v2'];
 
 export type Action =
   | { type: 'start'; players: string[] }
   | { type: 'restore'; state: GameState }
   | { type: 'resolve'; id: string; scores: number[] }
+  | { type: 'remove'; index: number }
   | { type: 'finish' }
   | { type: 'reset' };
 
@@ -17,7 +19,7 @@ export function reducer(state: GameState | null, action: Action): GameState | nu
     case 'start':
       return {
         players: action.players,
-        scores: Array<number>(PLAYERS_COUNT).fill(0),
+        scores: action.players.map(() => 0),
         played: [],
         current: 0,
         finished: false,
@@ -31,8 +33,26 @@ export function reducer(state: GameState | null, action: Action): GameState | nu
         ...state,
         scores: action.scores,
         played,
-        current: nextPlayerIndex(state.current),
+        current: nextPlayerIndex(state.current, state.players.length),
         finished: played.length >= TOTAL_CELLS,
+      };
+    }
+    case 'remove': {
+      if (!state || action.index < 0 || action.index >= state.players.length) return state;
+      const r = action.index;
+      const n = state.players.length - 1;
+      const cur = state.current;
+      // Если удалён кто-то до текущего — индекс сдвигается; если удалён текущий — ход достаётся следующему
+      let current = cur;
+      if (r < cur) current = cur - 1;
+      else if (r === cur && cur >= n) current = 0; // удалён последний по кругу — ход к первому
+      if (n === 0) current = 0;
+      return {
+        ...state,
+        players: state.players.filter((_, i) => i !== r),
+        scores: state.scores.filter((_, i) => i !== r),
+        current,
+        finished: state.finished || n === 0,
       };
     }
     case 'finish':
@@ -42,27 +62,28 @@ export function reducer(state: GameState | null, action: Action): GameState | nu
   }
 }
 
-/** Проверяем сохранение: число игроков и баллов должно совпадать с PLAYERS_COUNT. */
+/** Проверка сохранения: состав от 0 до MAX_PLAYERS, баллы совпадают, индекс хода в пределах. */
 function isValidState(s: unknown): s is GameState {
   if (!s || typeof s !== 'object') return false;
   const g = s as GameState;
+  const n = Array.isArray(g.players) ? g.players.length : -1;
   return (
-    Array.isArray(g.players) &&
-    g.players.length === PLAYERS_COUNT &&
+    n >= 0 &&
+    n <= MAX_PLAYERS &&
+    g.players.every((p) => typeof p === 'string') &&
     Array.isArray(g.scores) &&
-    g.scores.length === PLAYERS_COUNT &&
-    g.scores.every((n) => typeof n === 'number') &&
+    g.scores.length === n &&
+    g.scores.every((x) => typeof x === 'number') &&
     Array.isArray(g.played) &&
     typeof g.current === 'number' &&
     g.current >= 0 &&
-    g.current < PLAYERS_COUNT &&
+    (n === 0 ? g.current === 0 : g.current < n) &&
     typeof g.finished === 'boolean'
   );
 }
 
 export function loadState(): GameState | null {
   try {
-    // Удаляем сохранения прежних версий (например, с 5 игроками)
     OLD_STORAGE_KEYS.forEach((k) => localStorage.removeItem(k));
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
@@ -90,3 +111,4 @@ export function clearState(): void {
     /* ignore */
   }
 }
+

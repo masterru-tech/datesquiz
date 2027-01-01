@@ -7,6 +7,7 @@ interface Props {
   changes: Change[];
   onOpen: (q: Question) => void;
   onFinish: () => void;
+  onRemove: (index: number) => void;
 }
 
 function cellTone(col: number): string {
@@ -15,7 +16,7 @@ function cellTone(col: number): string {
   return 'from-[#2363c4] to-[#0a2f6e] border-gold/70';
 }
 
-export default function Board({ state, changes, onOpen, onFinish }: Props) {
+export default function Board({ state, changes, onOpen, onFinish, onRemove }: Props) {
   const played = new Set(state.played);
   const remaining = state.played.length;
 
@@ -37,7 +38,13 @@ export default function Board({ state, changes, onOpen, onFinish }: Props) {
         </button>
       </header>
 
-      <PlayerBar players={state.players} scores={state.scores} current={state.current} changes={changes} />
+      <PlayerBar
+        players={state.players}
+        scores={state.scores}
+        current={state.current}
+        changes={changes}
+        onRemove={onRemove}
+      />
 
       <div
         className="grid min-h-0 flex-1 gap-[0.6vh] gap-x-[0.6vw]"
