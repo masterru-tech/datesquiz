@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Заяц-кенгуру">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#d9f2ff"/>
+      <stop offset="100%" stop-color="#ffe3b8"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="300" rx="24" fill="url(#bg)"/>
+  <ellipse cx="200" cy="282" rx="190" ry="20" fill="#9bd36b"/>
+  <circle cx="60" cy="60" r="22" fill="#fff" opacity=".5"/>
+  <!-- long ears -->
+  <ellipse cx="165" cy="62" rx="20" ry="58" fill="#f2f2f2" stroke="#7a6a5c" stroke-width="4" transform="rotate(-10 165 62)"/>
+  <ellipse cx="172" cy="62" rx="9" ry="44" fill="#ffb3c7" transform="rotate(-10 172 62)"/>
+  <ellipse cx="215" cy="58" rx="20" ry="58" fill="#f2f2f2" stroke="#7a6a5c" stroke-width="4" transform="rotate(8 215 58)"/>
+  <ellipse cx="220" cy="58" rx="9" ry="44" fill="#ffb3c7" transform="rotate(8 220 58)"/>
+  <!-- pouch -->
+  <path d="M160 200 Q200 250 246 200 Q246 232 202 240 Q162 236 160 200 Z" fill="#f0c58a" stroke="#7a6a5c" stroke-width="4"/>
+  <!-- body -->
+  <ellipse cx="200" cy="176" rx="72" ry="60" fill="#f2f2f2" stroke="#7a6a5c" stroke-width="4"/>
+  <!-- kangaroo legs -->
+  <path d="M250 206 Q322 190 318 140 Q340 200 278 230 Z" fill="#f2f2f2" stroke="#7a6a5c" stroke-width="4"/>
+  <ellipse cx="168" cy="250" rx="40" ry="16" fill="#f2f2f2" stroke="#7a6a5c" stroke-width="4"/>
+  <ellipse cx="236" cy="250" rx="40" ry="16" fill="#f2f2f2" stroke="#7a6a5c" stroke-width="4"/>
+  <!-- tail -->
+  <path d="M132 190 Q70 200 76 246 Q100 228 142 220 Z" fill="#f2f2f2" stroke="#7a6a5c" stroke-width="4"/>
+  <!-- head -->
+  <circle cx="186" cy="118" r="44" fill="#f2f2f2" stroke="#7a6a5c" stroke-width="4"/>
+  <ellipse cx="168" cy="134" rx="24" ry="18" fill="#fff" stroke="#7a6a5c" stroke-width="3"/>
+  <ellipse cx="176" cy="112" rx="10" ry="12" fill="#fff"/>
+  <circle cx="176" cy="114" r="6" fill="#2c2119"/>
+  <circle cx="178" cy="112" r="2" fill="#fff"/>
+  <ellipse cx="160" cy="130" rx="6" ry="5" fill="#ff7597"/>
+  <path d="M164 142 Q170 148 178 142" stroke="#2c2119" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <ellipse cx="198" cy="102" rx="6" ry="4" fill="#ff9ec4" opacity=".85"/>
+  <!-- small arms -->
+  <path d="M150 170 Q132 186 144 200" stroke="#7a6a5c" stroke-width="10" fill="none" stroke-linecap="round"/>
+  <!-- little joey peeking from pouch -->
+  <circle cx="200" cy="208" r="16" fill="#fff" stroke="#7a6a5c" stroke-width="3"/>
+  <circle cx="194" cy="206" r="2.5" fill="#2c2119"/>
+  <circle cx="206" cy="206" r="2.5" fill="#2c2119"/>
+  <path d="M195 214 Q200 218 205 214" stroke="#2c2119" stroke-width="2" fill="none"/>
+</svg>

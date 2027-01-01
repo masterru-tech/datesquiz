@@ -1,0 +1,219 @@
+#!/usr/bin/env python3
+"""Генерация предзаписанных реплик ведущего (Деда Мороза) в public/audio/.
+
+Основной движок — edge-tts с голосом ru-RU-DmitryNeural. Если сервис
+Microsoft недоступен (например, при сборке без внешнего доступа), скрипт
+автоматически переключается на локальный голос Piper ru_RU-dmitri-medium
+(той же мужской русский голос), чтобы набор MP3 всегда можно было собрать.
+
+После синтеза каждый файл обрабатывается FFmpeg:
+  rubberband=pitch=0.87  — понижение тона примерно на 12–15 Гц (бас Деда Мороза)
+  bass=g=5               — лёгкий бас
+  aecho=0.8:0.88:60:0.4  — мягкое эхо зимнего зала
+  atempo=1.25            — бодрый темп
+  + loudnorm для ровной громкости всех реплик
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import base64
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DATA_FILE = ROOT / "src" / "data" / "questions.json"
+AUDIO_DIR = ROOT / "public" / "audio"
+CACHE_DIR = Path(os.environ.get("DATESQUIZ_CACHE", "/tmp/datesquiz-tts"))
+
+EDGE_VOICE = "ru-RU-DmitryNeural"
+PLAYBACK_RATE = 1.25
+
+# Исходники локального голоса Piper (загружаются только если недоступен edge-tts).
+PIPER_MODEL_SHA = "850fd015f0c142cff0e0e5db191ef0aa88f6fb3e"
+PIPER_MODEL_REPO = "Fahrenheight352/losyash"
+PIPER_MODEL_URL = (
+    "https://api.github.com/repos/Fahrenheight352/losyash/git/blobs/" + PIPER_MODEL_SHA
+)
+PIPER_CONFIG_URL = (
+    "https://api.github.com/repos/smseagle/piper-voices/contents/"
+    "ru/ru_RU/dmitri/medium/ru_RU-dmitri-medium.onnx.json"
+)
+
+
+def get_ffmpeg() -> str:
+    found = shutil.which("ffmpeg")
+    if found:
+        return found
+    try:
+        import imageio_ffmpeg
+
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except ImportError as exc:
+        raise RuntimeError(
+            "FFmpeg не найден. Установите ffmpeg или `pip install imageio-ffmpeg`."
+        ) from exc
+
+
+def get_piper_model() -> tuple[Path, Path]:
+    model = Path(os.environ.get("PIPER_MODEL", CACHE_DIR / "ru_RU-dmitri-medium.onnx"))
+    config = Path(os.environ.get("PIPER_CONFIG", CACHE_DIR / "ru_RU-dmitri-medium.onnx.json"))
+    if model.exists() and model.stat().st_size > 1_000_000 and config.exists():
+        return model, config
+    if not model.exists() or model.stat().st_size <= 1_000_000:
+        print("  Загружаю локальную модель Piper ru_RU-dmitri-medium (63 МБ)…", flush=True)
+        CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        req = urllib.request.Request(
+            PIPER_MODEL_URL, headers={"Accept": "application/vnd.github+json", "User-Agent": "datesquiz"}
+        )
+        with urllib.request.urlopen(req, timeout=180) as resp:
+            blob = json.load(resp)
+        model.write_bytes(base64.b64decode(blob["content"]))
+    if not config.exists():
+        req = urllib.request.Request(
+            PIPER_CONFIG_URL, headers={"Accept": "application/vnd.github+json", "User-Agent": "datesquiz"}
+        )
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            meta = json.load(resp)
+        config.write_bytes(base64.b64decode(meta["content"]))
+    return model, config
+
+
+def edge_synthesize(text: str, out_file: Path) -> None:
+    import edge_tts
+
+    async def run() -> None:
+        communicate = edge_tts.Communicate(text, EDGE_VOICE, rate="+8%", pitch="-8Hz")
+        await communicate.save(str(out_file))
+
+    asyncio.run(run())
+
+
+def piper_synthesize(text: str, out_file: Path) -> None:
+    model, config = get_piper_model()
+    wav_file = out_file.with_suffix(".raw.wav")
+    cmd = [
+        "piper",
+        "--model", str(model),
+        "--config", str(config),
+        "--length_scale", "0.95",
+        "--output_file", str(wav_file),
+    ]
+    subprocess.run(cmd, input=text.encode("utf-8"), check=True, capture_output=True)
+    out_file.write_bytes(wav_file.read_bytes())
+    wav_file.unlink()
+
+
+def process_audio(raw: Path, target: Path) -> None:
+    """Театральная обработка: низкий бас, мягкое эхо, бодрый темп."""
+    ffmpeg = get_ffmpeg()
+    filters = (
+        "rubberband=pitch=0.87,"
+        "bass=g=5,"
+        "aecho=0.8:0.88:60:0.4,"
+        f"atempo={PLAYBACK_RATE},"
+        "loudnorm=I=-16:TP=-1.5:LRA=11"
+    )
+    cmd = [
+        ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
+        "-i", str(raw),
+        "-af", filters,
+        "-ac", "1", "-ar", "22050",
+        "-codec:a", "libmp3lame", "-b:a", "96k",
+        str(target),
+    ]
+    result = subprocess.run(cmd, capture_output=True, text=True)
+    if result.returncode != 0:
+        raise RuntimeError(f"FFmpeg failed: {result.stderr.strip()}")
+
+
+def collect_lines() -> list[tuple[str, str]]:
+    data = json.loads(DATA_FILE.read_text(encoding="utf-8"))
+    lines: list[tuple[str, str]] = []
+    letters = "АБВГ"
+    for q in data["questions"]:
+        text = q.get("audio") or q["text"]
+        if q.get("type") == "choice" and q.get("options"):
+            # Ведущий зачитывает варианты, чтобы играли и дети.
+            opts = "; ".join(f"{letters[i]}: {o}" for i, o in enumerate(q["options"]))
+            text = f"{text} Варианты: {opts}."
+        lines.append((q["id"], text))
+    for key, text in data["reactions"].items():
+        lines.append((f"react-{key}", text))
+    return lines
+
+
+def detect_engine(preferred: str) -> str:
+    if preferred != "auto":
+        return preferred
+    try:
+        import edge_tts  # noqa: F401
+    except ImportError:
+        return "piper"
+    # Быстрая проверка доступности голосового сервиса Microsoft.
+    try:
+        asyncio.run(edge_tts.Communicate("Проверка", EDGE_VOICE).stream().__anext__())
+        return "edge"
+    except Exception:
+        print("edge-tts недоступен в этой сети → использую локальный Piper Dmitry.", flush=True)
+        return "piper"
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--engine", choices=["auto", "edge", "piper"], default="auto")
+    parser.add_argument("--force", action="store_true", help="Перезаписать существующие MP3")
+    parser.add_argument("--only", nargs="*", help="Сгенерировать только указанные id")
+    args = parser.parse_args()
+
+    lines = collect_lines()
+    if args.only:
+        wanted = set(args.only)
+        lines = [(key, text) for key, text in lines if key in wanted]
+    todo = [(key, text) for key, text in lines if args.force or not (AUDIO_DIR / f"{key}.mp3").exists()]
+    AUDIO_DIR.mkdir(parents=True, exist_ok=True)
+    if not todo:
+        print(f"Все {len(lines)} файлов уже есть в {AUDIO_DIR}. Используйте --force для пересоздания.")
+        return
+
+    engine = detect_engine(args.engine)
+    print(f"Движок: {engine}. Файлов к генерации: {len(todo)} из {len(lines)}", flush=True)
+
+    def build(item: tuple[str, str]) -> str:
+        key, text = item
+        target = AUDIO_DIR / f"{key}.mp3"
+        with tempfile.TemporaryDirectory(prefix="datesquiz-tts-") as tmp:
+            raw = Path(tmp) / "raw.mp3"
+            if engine == "edge":
+                edge_synthesize(text, raw)
+            else:
+                piper_synthesize(text, raw)
+            process_audio(raw, target)
+        return key
+
+    done = 0
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        futures = {pool.submit(build, item): item[0] for item in todo}
+        for fut in as_completed(futures):
+            key = futures[fut]
+            try:
+                fut.result()
+                done += 1
+                if done % 10 == 0 or done == len(todo):
+                    print(f"  Готово {done}/{len(todo)}", flush=True)
+            except Exception as exc:
+                print(f"  ОШИБКА {key}: {exc}", file=sys.stderr, flush=True)
+                raise
+    print(f"Готово! MP3 сохранены в {AUDIO_DIR} ({len(lines)} реплик).")
+
+
+if __name__ == "__main__":
+    main()

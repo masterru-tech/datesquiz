@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 360" role="img" aria-label="Дед Мороз">
+  <defs>
+    <radialGradient id="face" cx="50%" cy="40%" r="60%">
+      <stop offset="0%" stop-color="#ffe6c7"/>
+      <stop offset="100%" stop-color="#f5c49a"/>
+    </radialGradient>
+    <linearGradient id="coat" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e53b4e"/>
+      <stop offset="100%" stop-color="#a31f33"/>
+    </linearGradient>
+  </defs>
+  <style>
+    .mouth-open { display: none; }
+    .talking .mouth-open { display: inline; }
+    .talking .mouth-closed { display: none; }
+    .blink { animation: blink 4s infinite; transform-origin: center; transform-box: fill-box; }
+    @keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
+    .beard { animation: beardSway 3s ease-in-out infinite; transform-origin: 150px 200px; }
+    .talking .beard { animation: beardSway 0.5s ease-in-out infinite; }
+    @keyframes beardSway { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(2deg); } }
+    .staff { animation: staffBob 2.4s ease-in-out infinite; transform-origin: 250px 340px; }
+    @keyframes staffBob { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-4deg); } }
+    .talking .staff { animation: staffBob 0.6s ease-in-out infinite; }
+  </style>
+  <!-- ground shadow -->
+  <ellipse cx="150" cy="352" rx="92" ry="8" fill="#000" opacity=".25"/>
+  <!-- staff -->
+  <g class="staff">
+    <rect x="258" y="130" width="10" height="218" rx="5" fill="#8a5a2b"/>
+    <path d="M263 128 Q240 100 254 78 Q270 62 282 80 Q276 96 268 100" fill="none" stroke="#f4c35b" stroke-width="9" stroke-linecap="round"/>
+    <circle cx="282" cy="80" r="7" fill="#e53b4e"/>
+  </g>
+  <!-- robe -->
+  <path d="M82 190 Q150 160 218 190 L246 345 Q150 362 54 345 Z" fill="url(#coat)" stroke="#6f1424" stroke-width="3"/>
+  <!-- fur trim -->
+  <path d="M54 345 Q150 362 246 345 L246 334 Q150 350 54 334 Z" fill="#ffffff"/>
+  <g fill="#ffffff" stroke="#d6dde6" stroke-width="1">
+    <circle cx="70" cy="330" r="6"/><circle cx="92" cy="336" r="6"/><circle cx="114" cy="340" r="6"/>
+    <circle cx="136" cy="342" r="6"/><circle cx="160" cy="342" r="6"/><circle cx="184" cy="340" r="6"/>
+    <circle cx="206" cy="336" r="6"/><circle cx="228" cy="330" r="6"/>
+  </g>
+  <!-- gold belt -->
+  <rect x="84" y="236" width="132" height="14" rx="6" fill="#f4c35b" stroke="#b8862b" stroke-width="2"/>
+  <rect x="134" y="232" width="32" height="22" rx="4" fill="#f4c35b" stroke="#b8862b" stroke-width="2"/>
+  <!-- snowflake pattern on robe -->
+  <g stroke="#f4c35b" stroke-width="3" stroke-linecap="round" opacity=".9">
+    <path d="M110 280 L110 306 M98 293 L122 293 M101 284 L119 302 M119 284 L101 302"/>
+    <path d="M190 268 L190 294 M178 281 L202 281 M181 272 L199 290 M199 272 L181 290"/>
+  </g>
+  <!-- arms -->
+  <path d="M92 204 Q60 240 78 278" stroke="#a31f33" stroke-width="30" fill="none" stroke-linecap="round"/>
+  <path d="M208 204 Q232 226 212 252" stroke="#a31f33" stroke-width="30" fill="none" stroke-linecap="round"/>
+  <circle cx="80" cy="282" r="14" fill="#ffe6c7"/>
+  <circle cx="210" cy="254" r="14" fill="#ffe6c7"/>
+  <!-- head -->
+  <circle cx="150" cy="130" r="56" fill="url(#face)" stroke="#c98a5e" stroke-width="2"/>
+  <!-- hat -->
+  <path d="M96 100 Q100 20 150 12 Q206 20 208 100 Z" fill="url(#coat)" stroke="#6f1424" stroke-width="3"/>
+  <path d="M96 100 Q150 86 208 100 L208 118 Q150 104 96 118 Z" fill="#ffffff" stroke="#d6dde6" stroke-width="2"/>
+  <circle cx="200" cy="24" r="14" fill="#ffffff" stroke="#d6dde6" stroke-width="2"/>
+  <!-- eyebrows (bushy) -->
+  <path d="M110 108 Q124 96 140 106" stroke="#ffffff" stroke-width="9" fill="none" stroke-linecap="round"/>
+  <path d="M160 106 Q176 96 190 108" stroke="#ffffff" stroke-width="9" fill="none" stroke-linecap="round"/>
+  <!-- eyes -->
+  <g class="blink">
+    <ellipse cx="128" cy="126" rx="7" ry="9" fill="#2c1d10"/>
+    <ellipse cx="172" cy="126" rx="7" ry="9" fill="#2c1d10"/>
+    <circle cx="130" cy="123" r="2.5" fill="#fff"/>
+    <circle cx="174" cy="123" r="2.5" fill="#fff"/>
+  </g>
+  <!-- cheeks -->
+  <ellipse cx="114" cy="150" rx="9" ry="6" fill="#ff8fa3" opacity=".65"/>
+  <ellipse cx="186" cy="150" rx="9" ry="6" fill="#ff8fa3" opacity=".65"/>
+  <!-- beard: moustache and long beard -->
+  <g class="beard">
+    <path d="M150 168 Q120 158 104 168 Q118 180 150 176 Q182 180 196 168 Q180 158 150 168 Z" fill="#ffffff" stroke="#d6dde6" stroke-width="2"/>
+    <path d="M100 170 Q96 230 150 262 Q204 230 200 170 Q180 180 150 178 Q120 180 100 170 Z" fill="#ffffff" stroke="#d6dde6" stroke-width="2"/>
+  </g>
+  <!-- mouth closed and open -->
+  <path class="mouth-closed" d="M138 182 Q150 190 162 182" stroke="#8a2b2b" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <ellipse class="mouth-open" cx="150" cy="190" rx="11" ry="9" fill="#7a1d2b"/>
+  <!-- sparkle -->
+  <g fill="#f4c35b">
+    <path d="M40 60 L44 70 L54 74 L44 78 L40 88 L36 78 L26 74 L36 70 Z"/>
+    <path d="M262 40 L265 47 L272 50 L265 53 L262 60 L259 53 L252 50 L259 47 Z"/>
+  </g>
+</svg>

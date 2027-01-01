@@ -1,0 +1,54 @@
+import data from '../data/questions.json';
+import type { Question } from '../types';
+
+export const BASE = import.meta.env.BASE_URL;
+export const COLUMNS: { title: string; short: string }[] = data.columns;
+export const COSTS: number[] = data.costs;
+export const QUESTIONS = data.questions as unknown as Question[];
+export const REACTIONS = data.reactions as Record<string, string>;
+export const TOTAL_CELLS = QUESTIONS.length;
+export const PLAYERS_COUNT = 5;
+export const DEFAULT_NAMES = ['Игрок 1', 'Игрок 2', 'Игрок 3', 'Игрок 4', 'Игрок 5'];
+
+export function questionAt(col: number, row: number): Question {
+  const q = QUESTIONS.find((x) => x.col === col && x.row === row);
+  if (!q) throw new Error(`Нет вопроса ${col}:${row}`);
+  return q;
+}
+
+export function nextPlayerIndex(i: number): number {
+  return (i + 1) % PLAYERS_COUNT;
+}
+
+export function addTo(scores: number[], idx: number, delta: number): number[] {
+  return scores.map((s, i) => (i === idx ? s + delta : s));
+}
+
+export function swap(scores: number[], a: number, b: number): number[] {
+  const c = [...scores];
+  [c[a], c[b]] = [c[b], c[a]];
+  return c;
+}
+
+/** Нормализация для проверки ответа: регистр, пробелы, знаки, ё→е. */
+export function normalize(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/ё/g, 'е')
+    .replace(/[\s\-–—.,!?"«»'()„“”]/g, '');
+}
+
+export function matchesAccept(input: string, q: Question): boolean {
+  if (!q.accept) return false;
+  const n = normalize(input);
+  if (!n) return false;
+  return q.accept.some((a) => normalize(a) === n);
+}
+
+export function audioUrl(key: string): string {
+  return `${BASE}audio/${key}.mp3`;
+}
+
+export function illustrationUrl(name: string): string {
+  return `${BASE}assets/hybrids/${name}.svg`;
+}
